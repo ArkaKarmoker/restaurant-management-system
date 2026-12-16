@@ -39,9 +39,10 @@ Full-stack restaurant operations, dining table management, and online food order
 ## Project Structure
 
 ```text
-backend/     Django REST API (accounts, menu, tables, orders, dashboard) + Pytest suite
-frontend/    React + TypeScript SPA (customer storefront & admin console) + Vitest suite
-render.yaml  Render Blueprint (PostgreSQL + Docker API + React Static Site)
+backend/             Django REST API (accounts, menu, tables, orders, dashboard) + Pytest suite
+frontend/            React + TypeScript SPA (customer storefront & admin console) + Vitest suite
+docs/screenshots/    Numbered captures of customer and admin pages
+render.yaml          Render Blueprint (PostgreSQL + Docker API + React Static Site)
 ```
 
 **Core Models:** `User`, `Category`, `FoodItem`, `RestaurantTable`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Payment`
@@ -98,6 +99,12 @@ Automatically created by `python manage.py seed_demo_data` (also available via q
 | **Admin** | `admin` | `admin@saffronlounge.local` | `Admin@1234` |
 | **Staff** | `staff` | `staff@saffronlounge.local` | `Staff@1234` |
 | **Customer** | `customer` | `customer@saffronlounge.local` | `Customer@1234` |
+
+---
+
+## Screenshots
+
+All application screenshots are in [`docs/screenshots/`](docs/screenshots/).
 
 ---
 

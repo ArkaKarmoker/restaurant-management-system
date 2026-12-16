@@ -1,0 +1,24 @@
+$kind: http-request
+name: "Executive Dashboard KPIs"
+description: "Retrieve executive dashboard metrics, 7-day revenue trend, and order status breakdown."
+url: "{{baseUrl}}/api/dashboard/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Dashboard returns valid KPI fields", () => {
+        const data = pm.response.json();
+        pm.expect(data).to.have.property("total_sales");
+        pm.expect(data).to.have.property("total_orders");
+        pm.expect(data).to.have.property("sales_trend");
+      });
+order: 1000

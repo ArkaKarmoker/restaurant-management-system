@@ -1,0 +1,15 @@
+workspace:
+  id: "64bf38f1-856a-4eb6-a8c3-0737a66c7888"
+resourceNameMappings:
+  specs:
+    - ../postman/specs/openapi.yaml: openapi.yaml
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+cloudResources:
+  collections:
+    ../postman/collections/Saffron Lounge API: 53341122-60cf9e4e-f236-45a3-a305-965305e93470
+  environments:
+    ../postman/environments/Local Development.environment.yaml: 53341122-c6c8c99a-0795-4778-8fd5-0d166425bec4
+    ../postman/environments/Production (Render).environment.yaml: 53341122-36135df8-7267-45a1-b135-687ab134a7f4
+  specs:
+    ../postman/specs/openapi.yaml: 2c2797b9-f6ae-4b28-9818-a39312fec828

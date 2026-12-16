@@ -1,0 +1,4 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../postman/specs/openapi.yaml
+      collection: ../postman/collections/Saffron Lounge API

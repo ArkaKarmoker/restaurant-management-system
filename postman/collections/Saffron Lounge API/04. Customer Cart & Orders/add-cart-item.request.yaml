@@ -1,0 +1,34 @@
+$kind: http-request
+name: "Add Item to Cart"
+description: "Add a menu item to the authenticated customer's cart."
+url: "{{baseUrl}}/api/cart/items/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "food_item": {{foodId}},
+      "quantity": 2
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{customerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200 or 201", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+      pm.test("Added item appears in cart", () => {
+        const cart = pm.response.json();
+        const targetId = Number(pm.collectionVariables.get("foodId"));
+        const found = cart.items.find((it) => it.food_item === targetId);
+        pm.expect(found).to.not.be.undefined;
+        pm.collectionVariables.set("cartItemId", String(found.id));
+      });
+order: 2000

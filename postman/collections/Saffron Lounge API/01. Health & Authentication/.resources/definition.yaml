@@ -1,0 +1,4 @@
+$kind: collection
+name: 01. Health & Authentication
+description: "Health check, JWT authentication, and user profile endpoints."
+order: 1000

@@ -1,0 +1,30 @@
+$kind: http-request
+name: "Bulk Delete Temporary Food Item (Admin)"
+description: "Atomically remove the temporary test dish so seeded menu data remains clean."
+url: "{{baseUrl}}/api/foods/bulk-delete/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "ids": [{{tempFoodId}}]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Bulk delete returns 200", () => pm.response.to.have.status(200));
+      pm.test("Deleted 1 temporary item cleanly", () => {
+        const res = pm.response.json();
+        pm.expect(res.deleted).to.eql(1);
+      });
+order: 7000

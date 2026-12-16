@@ -1,0 +1,20 @@
+$kind: http-request
+name: "List Categories"
+description: "Fetch all active menu categories with dish counts."
+url: "{{baseUrl}}/api/categories/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Returns non-empty categories array", () => {
+        const items = pm.response.json();
+        pm.expect(items).to.be.an("array").that.is.not.empty;
+        pm.expect(items[0]).to.have.property("slug");
+        pm.collectionVariables.set("categoryId", String(items[0].id));
+      });
+order: 1000

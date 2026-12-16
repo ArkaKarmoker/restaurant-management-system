@@ -6,6 +6,16 @@ Full-stack restaurant operations, dining table management, and online food order
 
 ---
 
+## Live Deployment (Render)
+
+- **Live Web App (Frontend):** https://saffron-lounge-ui.onrender.com
+- **API Base URL:** https://saffron-lounge-api.onrender.com/api/
+- **Interactive API Docs (Swagger UI):** https://saffron-lounge-api.onrender.com/api/docs/
+
+> Note: Hosted on Render free tier — the first API request after inactivity may take ~30–50 seconds to wake up.
+
+---
+
 ## Key Features
 
 ### Customer Storefront

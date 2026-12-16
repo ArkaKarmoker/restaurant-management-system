@@ -1,0 +1,29 @@
+$kind: http-request
+name: "Update Payment Record (PATCH, Admin)"
+description: "Update payment method or settlement status on a bill (Admin only)."
+url: "{{baseUrl}}/api/payments/{{tempPaymentId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "payment_method": "Mobile Banking",
+      "payment_status": "Paid"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Payment method updated", () => pm.expect(pm.response.json().payment_method).to.eql("Mobile Banking"));
+examples: "./.resources/12-patch-payment.resources/examples"
+order: 12000

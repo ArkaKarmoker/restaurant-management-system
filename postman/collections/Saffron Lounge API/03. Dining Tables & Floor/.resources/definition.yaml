@@ -1,0 +1,4 @@
+$kind: collection
+name: "03. Dining Tables & Floor"
+description: "Live restaurant floor table listing, CRUD, and occupancy status updates."
+order: 3000

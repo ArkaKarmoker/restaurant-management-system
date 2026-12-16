@@ -1,0 +1,23 @@
+$kind: http-example
+name: 201 Created
+request:
+  method: POST
+  url: '{{baseUrl}}/api/categories/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"name\": \"Postman Seasonal\",\n  \"description\": \"Temporary automated verification category\",\n  \"icon\": \"utensils\"\n}"
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 7,\n  \"name\": \"Postman Seasonal\",\n  \"slug\": \"postman-seasonal\",\n  \"icon\": \"utensils\",\n  \"description\": \"Temporary automated verification category\",\n  \"food_count\": 0,\n  \"available_food_count\": 0,\n  \"created_at\": \"2026-12-16T20:57:25.635443Z\",\n  \"updated_at\": \"2026-12-16T20:57:25.635459Z\"\n}"
+order: 1000

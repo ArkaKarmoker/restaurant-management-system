@@ -1,0 +1,43 @@
+$kind: http-request
+name: "Place Order (Checkout)"
+description: "Place an atomic order with server-verified pricing and snapshot of `food_name` & `unit_price`."
+url: "{{baseUrl}}/api/orders/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "order_type": "Takeaway",
+      "payment_method": "Cash",
+      "pay_now": false,
+      "notes": "Postman verification order",
+      "items": [
+        {
+          "food_item": {{foodId}},
+          "quantity": 1
+        }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Created order (201)", () => pm.response.to.have.status(201));
+      pm.test("Stores tempOrderId and tempPaymentId", () => {
+        const o = pm.response.json();
+        pm.expect(o.order_number).to.be.a("string").and.not.empty;
+        pm.expect(o.payment).to.have.property("id");
+        pm.collectionVariables.set("tempOrderId", String(o.id));
+        pm.collectionVariables.set("tempPaymentId", String(o.payment.id));
+      });
+examples: "./.resources/02-create-order.resources/examples"
+order: 2000

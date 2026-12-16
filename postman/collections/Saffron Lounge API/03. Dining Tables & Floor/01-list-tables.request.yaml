@@ -1,0 +1,16 @@
+$kind: http-request
+name: "List Dining Tables"
+description: "List all restaurant tables with seating capacity, location, and live occupancy status."
+url: "{{baseUrl}}/api/tables/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Returns floor tables array", () => pm.expect(pm.response.json()).to.be.an("array").that.is.not.empty);
+examples: "./.resources/01-list-tables.resources/examples"
+order: 1000

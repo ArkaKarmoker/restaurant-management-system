@@ -1,0 +1,21 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/payments/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "[\n  {\n    \"id\": 7,\n    \"bill_number\": \"BILL-20261216-DCEADA\",\n    \"order\": 7,\n    \"order_number\": \"ORD-20261216-ECD447\",\n    \"order_status\": \"Completed\",\n    \"customer_name\": \"Updated Verifier\",\n    \"customer_username\": \"pm_user_1797454637119\",\n    \"payment_method\": \"Card\",\n    \"payment_status\": \"Paid\",\n    \"amount\": \"16.90\",\n    \"transaction_reference\": \"SIM-B568154C5B\",\n    \"paid_at\": \"2026-12-16T20:57:38.157625Z\",\n    \"created_at\": \"2026-12-16T20:57:36.783081Z\",\n    \"updated_at\": \"2026-12-16T20:57:38.157740Z\"\n  },\n  {\n    \"id\": 5,\n    \"bill_number\": \"BILL-20261216-5711D3\",\n    \"order\": 5,\n    \"order_number\": \"ORD-20261216-7C7971\",\n    \"order_status\": \"Preparing\",\n    \"customer_name\": \"John Doe\",\n    \"customer_username\": \"customer\",\n    \"payment_method\": \"Cash\",\n    \"payment_status\": \"Pending\",\n    \"amount\": \"23.40\",\n    \"transaction_reference\": \"\",\n  \
+      \  \"paid_at\": null,\n    \"created_at\": \"2026-12-16T17:41:23.624852Z\",\n    \"updated_at\": \"2026-12-16T17:41:23.624852Z\"\n  },\n  {\n    \"id\": 4,\n    \"bill_number\": \"BILL-20261216-8C3849\",\n    \"order\": 4,\n    \"order_number\": \"ORD-20261216-B58F88\",\n    \"order_status\": \"Completed\",\n    \"customer_name\": \"Sarah Jenkins\",\n    \"customer_username\": \"sarah\",\n    \"payment_method\": \"Card\",\n    \"payment_status\": \"Paid\",\n    \"amount\": \"28.40\",\n    \"transaction_reference\": \"SEED-B58F88\",\n    \"paid_at\": \"2026-12-16T15:06:23.624852Z\",\n    \"created_at\": \"2026-12-16T15:06:23.624852Z\",\n    \"updated_at\": \"2026-12-16T15:06:23.624852Z\"\n  },\n  {\n    \"id\": 3,\n    \"bill_number\": \"BILL-20261216-D5BE38\",\n    \"order\": 3,\n    \"order_number\": \"ORD-20261216-AA4790\",\n    \"order_status\": \"Completed\",\n    \"customer_name\": \"John Doe\",\n    \"customer_username\": \"customer\",\n    \"payment_method\": \"Cash\",\n   \
+      \ \"payment_status\": \"Paid\",\n    \"amount\": \"48.40\",\n    \"transaction_reference\": \"SEED-AA4790\",\n    \"paid_at\": \"2026-12-15T18:06:23.624852Z\",\n    \"created_at\": \"2026-12-15T18:06:23.624852Z\",\n    \"updated_at\": \"2026-12-15T18:06:23.624852Z\"\n  },\n  {\n    \"id\": 6,\n    \"bill_number\": \"BILL-20261216-282598\",\n    \"order\": 6,\n    \"order_number\": \"ORD-20261216-FD6903\",\n    \"order_status\": \"Cancelled\",\n    \"customer_name\": \"Sarah Jenkins\",\n    \"customer_username\": \"sarah\",\n    \"payment_method\": \"Cash\",\n    \"payment_status\": \"Pending\",\n    \"amount\": \"15.90\",\n    \"transaction_reference\": \"\",\n    \"paid_at\": null,\n    \"created_at\": \"2026-12-15T14:06:23.624852Z\",\n    \"updated_at\": \"2026-12-15T14:06:23.624852Z\"\n  },\n  {\n    \"id\": 2,\n    \"bill_number\": \"BILL-20261216-0F786A\",\n    \"order\": 2,\n    \"order_number\": \"ORD-20261216-B9F35F\",\n    \"order_status\": \"Completed\",\n    \"customer_name\"\
+      : \"Sarah Jenkins\",\n    \"customer_username\": \"sarah\",\n    \"payment_method\": \"Mobile Banking\",\n    \"payment_status\": \"Paid\",\n    \"amount\": \"37.30\",\n    \"transaction_reference\": \"SEED-B9F35F\",\n    \"paid_at\": \"2026-12-14T18:06:23.624852Z\",\n    \"created_at\": \"2026-12-14T18:06:23.624852Z\",\n    \"updated_at\": \"2026-12-14T18:06:23.624852Z\"\n  },\n  {\n    \"id\": 1,\n    \"bill_number\": \"BILL-20261216-C28009\",\n    \"order\": 1,\n    \"order_number\": \"ORD-20261216-09C258\",\n    \"order_status\": \"Completed\",\n    \"customer_name\": \"John Doe\",\n    \"customer_username\": \"customer\",\n    \"payment_method\": \"Card\",\n    \"payment_status\": \"Paid\",\n    \"amount\": \"40.80\",\n    \"transaction_reference\": \"SEED-09C258\",\n    \"paid_at\": \"2026-12-13T18:06:23.624852Z\",\n    \"created_at\": \"2026-12-13T18:06:23.624852Z\",\n    \"updated_at\": \"2026-12-13T18:06:23.624852Z\"\n  }\n]"
+order: 1000

@@ -1,0 +1,23 @@
+$kind: http-example
+name: 201 Created
+request:
+  method: POST
+  url: '{{baseUrl}}/api/foods/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"name\": \"Postman Grilled Chicken Bowl\",\n  \"description\": \"<p>Herb marinated grilled chicken over saffron rice</p>\",\n  \"category\": 7,\n  \"price\": \"14.50\",\n  \"preparation_time\": 18,\n  \"is_available\": true,\n  \"is_featured\": false\n}"
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 30,\n  \"name\": \"Postman Grilled Chicken Bowl\",\n  \"description\": \"<p>Herb marinated grilled chicken over saffron rice</p>\",\n  \"image\": null,\n  \"category\": 7,\n  \"category_name\": \"Postman Seasonal Updated\",\n  \"price\": \"14.50\",\n  \"is_available\": true,\n  \"is_featured\": false,\n  \"preparation_time\": 18,\n  \"created_at\": \"2026-12-16T20:57:27.643632Z\",\n  \"updated_at\": \"2026-12-16T20:57:27.643649Z\"\n}"
+order: 1000

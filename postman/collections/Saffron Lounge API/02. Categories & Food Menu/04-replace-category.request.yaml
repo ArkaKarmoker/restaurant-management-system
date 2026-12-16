@@ -1,0 +1,30 @@
+$kind: http-request
+name: "Replace Category (PUT, Admin)"
+description: "Full update of a category record (Admin only)."
+url: "{{baseUrl}}/api/categories/{{tempCategoryId}}/"
+method: PUT
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Seasonal Updated",
+      "description": "Updated via PUT",
+      "icon": "utensils"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Name updated", () => pm.expect(pm.response.json().name).to.eql("Postman Seasonal Updated"));
+examples: "./.resources/04-replace-category.resources/examples"
+order: 4000

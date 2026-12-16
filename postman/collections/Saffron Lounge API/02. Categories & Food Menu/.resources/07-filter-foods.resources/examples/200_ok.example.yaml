@@ -1,0 +1,21 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/foods/?category=3&ordering=price'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "[\n  {\n    \"id\": 7,\n    \"name\": \"Crispy Nashville Chicken Burger\",\n    \"description\": \"<p>Double-dredged buttermilk fried chicken breast fried to a shattering golden crunch and brushed with <strong>spiced Nashville cayenne glaze</strong>. Balanced with cool, creamy house coleslaw and thick crinkle-cut dill pickles inside a pillowy toasted brioche bun.</p>\",\n    \"image\": \"https://saffron-lounge-api.onrender.com/media/foods/crispy_nashville_chicken_burger.jpg\",\n    \"category\": 3,\n    \"category_name\": \"Burger\",\n    \"price\": \"12.90\",\n    \"is_available\": true,\n    \"is_featured\": true,\n    \"preparation_time\": 15,\n    \"created_at\": \"2026-12-16T18:06:23.100794Z\",\n    \"updated_at\": \"2026-12-16T19:29:37.076802Z\"\n  },\n  {\n    \"id\": 8,\n    \"name\": \"Smoky BBQ Grilled Chicken Burger\",\n    \"description\": \"<p>Tender marinated chicken breast fillet char-grilled over open flame and glazed in <strong>rich smoky hickory BBQ sauce</strong>.\
+      \ Stacked with melted cheddar cheese, crispy beer-battered onion rings, and crisp green lettuce on a toasted brioche bun.</p>\",\n    \"image\": \"https://saffron-lounge-api.onrender.com/media/foods/smoky_bbq_grilled_chicken_burger.jpg\",\n    \"category\": 3,\n    \"category_name\": \"Burger\",\n    \"price\": \"13.20\",\n    \"is_available\": true,\n    \"is_featured\": true,\n    \"preparation_time\": 15,\n    \"created_at\": \"2026-12-16T18:06:23.107285Z\",\n    \"updated_at\": \"2026-12-16T19:29:37.086605Z\"\n  },\n  {\n    \"id\": 6,\n    \"name\": \"Double Smash Mutton Burger\",\n    \"description\": \"<p>Two lacy-edged, flat-top seared <strong>spiced mutton smash patties</strong> layered with double melted aged cheddar, slow-caramelized sweet onions, crisp leaf lettuce, and tangy house dill pickles. Served inside a warm butter-toasted sesame brioche bun with our signature smoky bistro sauce.</p>\",\n    \"image\": \"https://saffron-lounge-api.onrender.com/media/foods/double_smash_mutton_burger.jpg\"\
+      ,\n    \"category\": 3,\n    \"category_name\": \"Burger\",\n    \"price\": \"13.50\",\n    \"is_available\": true,\n    \"is_featured\": true,\n    \"preparation_time\": 14,\n    \"created_at\": \"2026-12-16T18:06:23.093659Z\",\n    \"updated_at\": \"2026-12-16T19:29:37.073060Z\"\n  },\n  {\n    \"id\": 9,\n    \"name\": \"Spicy Mutton Cheese Melt\",\n    \"description\": \"<p>A thick, juicy <strong>herb-and-spice minced mutton patty</strong> seared to perfection and draped in double melted Monterey Jack cheese. Finished with caramelized grilled onions and smoky chipotle mayo on a toasted artisanal brioche bun.</p>\",\n    \"image\": \"https://saffron-lounge-api.onrender.com/media/foods/spicy_mutton_cheese_melt.jpg\",\n    \"category\": 3,\n    \"category_name\": \"Burger\",\n    \"price\": \"14.90\",\n    \"is_available\": true,\n    \"is_featured\": false,\n    \"preparation_time\": 16,\n    \"created_at\": \"2026-12-16T18:06:23.113998Z\",\n    \"updated_at\": \"2026-12-16T19:29:37.096443Z\"\
+      \n  }\n]"
+order: 1000

@@ -1,0 +1,44 @@
+$kind: http-request
+name: "Register Customer Account"
+description: "Register a new customer account (role is enforced as `CUSTOMER` server-side) and return JWT access/refresh tokens."
+url: "{{baseUrl}}/api/register/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{tempUsername}}",
+      "email": "{{tempEmail}}",
+      "password": "{{tempPassword}}",
+      "first_name": "Postman",
+      "last_name": "Verifier",
+      "phone": "+8801700000000",
+      "address": "House 10, Road 4, Dhanmondi, Dhaka"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      const ts = Date.now();
+      pm.collectionVariables.set("tempUsername", `pm_user_${ts}`);
+      pm.collectionVariables.set("tempEmail", `pm_user_${ts}@saffronlounge.local`);
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 201 Created", () => pm.response.to.have.status(201));
+      pm.test("Enforces CUSTOMER role and issues JWT tokens", () => {
+        const data = pm.response.json();
+        pm.expect(data.user.role).to.eql("CUSTOMER");
+        pm.expect(data.access).to.be.a("string").and.not.empty;
+        pm.expect(data.refresh).to.be.a("string").and.not.empty;
+        pm.collectionVariables.set("tempUserId", String(data.user.id));
+        pm.collectionVariables.set("tempUserToken", data.access);
+        pm.collectionVariables.set("tempUserRefresh", data.refresh);
+      });
+examples: "./.resources/02-register-customer.resources/examples"
+order: 2000

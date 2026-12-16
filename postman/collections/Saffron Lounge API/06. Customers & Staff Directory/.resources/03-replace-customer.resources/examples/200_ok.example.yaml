@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: PUT
+  url: '{{baseUrl}}/api/customers/6/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"first_name\": \"Postman\",\n  \"last_name\": \"Updated\",\n  \"email\": \"pm_user_1797454637119@saffronlounge.local\",\n  \"role\": \"CUSTOMER\",\n  \"phone\": \"+8801900000000\",\n  \"address\": \"Dhaka, Bangladesh\",\n  \"is_active\": true\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 6,\n  \"username\": \"pm_user_1797454637119\",\n  \"email\": \"pm_user_1797454637119@saffronlounge.local\",\n  \"first_name\": \"Postman\",\n  \"last_name\": \"Updated\",\n  \"role\": \"CUSTOMER\",\n  \"phone\": \"+8801900000000\",\n  \"address\": \"Dhaka, Bangladesh\",\n  \"is_active\": true,\n  \"date_joined\": \"2026-12-16T20:57:16.395431Z\",\n  \"orders_count\": 1,\n  \"total_spent\": \"16.90\"\n}"
+order: 1000

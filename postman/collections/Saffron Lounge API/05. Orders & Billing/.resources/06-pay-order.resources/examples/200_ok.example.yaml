@@ -1,0 +1,25 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: POST
+  url: '{{baseUrl}}/api/orders/7/pay/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"payment_method\": \"Card\",\n  \"mark_paid\": true\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"message\": \"Payment completed successfully.\",\n  \"payment\": {\n    \"id\": 7,\n    \"bill_number\": \"BILL-20261216-DCEADA\",\n    \"order\": 7,\n    \"order_number\": \"ORD-20261216-ECD447\",\n    \"order_status\": \"Pending\",\n    \"customer_name\": \"Updated Verifier\",\n    \"customer_username\": \"pm_user_1797454637119\",\n    \"payment_method\": \"Card\",\n    \"payment_status\": \"Paid\",\n    \"amount\": \"16.90\",\n    \"transaction_reference\": \"SIM-B568154C5B\",\n    \"paid_at\": \"2026-12-16T20:57:38.157625Z\",\n    \"created_at\": \"2026-12-16T20:57:36.783081Z\",\n    \"updated_at\": \"2026-12-16T20:57:38.157740Z\"\n  },\n  \"order\": {\n    \"id\": 7,\n    \"order_number\": \"ORD-20261216-ECD447\",\n    \"customer\": 6,\n    \"customer_username\": \"pm_user_1797454637119\",\n    \"customer_name\": \"Updated Verifier\",\n    \"customer_email\": \"pm_user_1797454637119@saffronlounge.local\",\n    \"customer_phone\": \"+8801811111111\",\n    \"table\"\
+      : null,\n    \"table_number\": null,\n    \"order_type\": \"Takeaway\",\n    \"notes\": \"Postman verification order\",\n    \"delivery_address\": \"\",\n    \"subtotal\": \"16.90\",\n    \"total_amount\": \"16.90\",\n    \"status\": \"Pending\",\n    \"items\": [\n      {\n        \"id\": 13,\n        \"food_item\": 2,\n        \"food_name\": \"BBQ Smoked Chicken Pizza\",\n        \"food_image\": \"https://saffron-lounge-api.onrender.com/media/foods/bbq_smoked_chicken_pizza.jpg\",\n        \"quantity\": 1,\n        \"unit_price\": \"16.90\",\n        \"subtotal\": \"16.90\"\n      }\n    ],\n    \"payment\": {\n      \"id\": 7,\n      \"bill_number\": \"BILL-20261216-DCEADA\",\n      \"order\": 7,\n      \"order_number\": \"ORD-20261216-ECD447\",\n      \"order_status\": \"Pending\",\n      \"customer_name\": \"Updated Verifier\",\n      \"customer_username\": \"pm_user_1797454637119\",\n      \"payment_method\": \"Card\",\n      \"payment_status\": \"Paid\",\n      \"amount\": \"\
+      16.90\",\n      \"transaction_reference\": \"SIM-B568154C5B\",\n      \"paid_at\": \"2026-12-16T20:57:38.157625Z\",\n      \"created_at\": \"2026-12-16T20:57:36.783081Z\",\n      \"updated_at\": \"2026-12-16T20:57:38.157740Z\"\n    },\n    \"created_at\": \"2026-12-16T20:57:36.770977Z\",\n    \"updated_at\": \"2026-12-16T20:57:36.770999Z\"\n  }\n}"
+order: 1000

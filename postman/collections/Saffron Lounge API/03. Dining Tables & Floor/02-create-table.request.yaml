@@ -1,0 +1,31 @@
+$kind: http-request
+name: "Create Dining Table (Admin)"
+description: "Create a new restaurant dining table (Admin only)."
+url: "{{baseUrl}}/api/tables/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "table_number": "T-PM99",
+      "seating_capacity": 4,
+      "status": "Available",
+      "location": "Garden Patio"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Created table (201)", () => pm.response.to.have.status(201));
+      pm.test("Stores tempTableId", () => pm.collectionVariables.set("tempTableId", String(pm.response.json().id)));
+examples: "./.resources/02-create-table.resources/examples"
+order: 2000

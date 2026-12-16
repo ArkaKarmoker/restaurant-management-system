@@ -1,0 +1,24 @@
+$kind: http-request
+name: "Get Profile"
+description: "Retrieve the authenticated user's profile and order activity summary."
+url: "{{baseUrl}}/api/profile/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Profile matches registered user", () => {
+        const data = pm.response.json();
+        pm.expect(data.username).to.eql(pm.collectionVariables.get("tempUsername"));
+        pm.expect(data.role).to.eql("CUSTOMER");
+      });
+examples: "./.resources/06-get-profile.resources/examples"
+order: 6000

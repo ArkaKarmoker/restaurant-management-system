@@ -1,0 +1,4 @@
+$kind: collection
+name: "04. Customer Cart"
+description: "Authenticated customer server-persisted cart with backend-calculated totals."
+order: 4000

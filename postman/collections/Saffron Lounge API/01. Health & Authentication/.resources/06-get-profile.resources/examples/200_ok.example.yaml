@@ -1,0 +1,18 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/profile/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 6,\n  \"username\": \"pm_user_1797454637119\",\n  \"email\": \"pm_user_1797454637119@saffronlounge.local\",\n  \"first_name\": \"Postman\",\n  \"last_name\": \"Verifier\",\n  \"role\": \"CUSTOMER\",\n  \"phone\": \"+8801700000000\",\n  \"address\": \"House 10, Road 4, Dhanmondi, Dhaka\",\n  \"is_active\": true,\n  \"date_joined\": \"2026-12-16T20:57:16.395431Z\",\n  \"orders_count\": 0,\n  \"total_spent\": \"0.00\"\n}"
+order: 1000

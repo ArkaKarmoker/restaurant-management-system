@@ -1,0 +1,21 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/reports/sales/?days=7'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"start_date\": \"2026-12-10\",\n  \"end_date\": \"2026-12-16\",\n  \"summary\": {\n    \"total_revenue\": \"154.90\",\n    \"valid_sales_count\": 4,\n    \"total_orders_in_period\": 6,\n    \"cancelled_orders_count\": 1,\n    \"average_order_value\": \"38.72\"\n  },\n  \"daily_sales\": [\n    {\n      \"date\": \"2026-12-13\",\n      \"label\": \"Dec 13\",\n      \"orders_count\": 1,\n      \"revenue\": 40.8\n    },\n    {\n      \"date\": \"2026-12-14\",\n      \"label\": \"Dec 14\",\n      \"orders_count\": 1,\n      \"revenue\": 37.3\n    },\n    {\n      \"date\": \"2026-12-15\",\n      \"label\": \"Dec 15\",\n      \"orders_count\": 1,\n      \"revenue\": 48.4\n    },\n    {\n      \"date\": \"2026-12-16\",\n      \"label\": \"Dec 16\",\n      \"orders_count\": 1,\n      \"revenue\": 28.4\n    }\n  ],\n  \"category_sales\": [\n    {\n      \"category\": \"Pizza\",\n      \"items_sold\": 3,\n      \"revenue\": 45.9\n    },\n    {\n      \"category\": \"Burger\",\n\
+      \      \"items_sold\": 2,\n      \"revenue\": 27.0\n    },\n    {\n      \"category\": \"Fast Food\",\n      \"items_sold\": 3,\n      \"revenue\": 22.5\n    },\n    {\n      \"category\": \"Drinks\",\n      \"items_sold\": 4,\n      \"revenue\": 22.2\n    },\n    {\n      \"category\": \"Rice and Meals\",\n      \"items_sold\": 1,\n      \"revenue\": 19.5\n    },\n    {\n      \"category\": \"Desserts\",\n      \"items_sold\": 2,\n      \"revenue\": 17.8\n    }\n  ],\n  \"payment_methods\": [\n    {\n      \"payment_method\": \"Card\",\n      \"count\": 2,\n      \"revenue\": 69.2\n    },\n    {\n      \"payment_method\": \"Cash\",\n      \"count\": 1,\n      \"revenue\": 48.4\n    },\n    {\n      \"payment_method\": \"Mobile Banking\",\n      \"count\": 1,\n      \"revenue\": 37.3\n    }\n  ],\n  \"top_selling_items\": [\n    {\n      \"food_name\": \"Margherita Classica Pizza\",\n      \"quantity_sold\": 2,\n      \"revenue\": \"29.00\"\n    },\n    {\n      \"food_name\": \"Double\
+      \ Smash Mutton Burger\",\n      \"quantity_sold\": 2,\n      \"revenue\": \"27.00\"\n    },\n    {\n      \"food_name\": \"Herb Grilled Salmon Rice Bowl\",\n      \"quantity_sold\": 1,\n      \"revenue\": \"19.50\"\n    },\n    {\n      \"food_name\": \"Warm Molten Chocolate Lava Cake\",\n      \"quantity_sold\": 2,\n      \"revenue\": \"17.80\"\n    },\n    {\n      \"food_name\": \"BBQ Smoked Chicken Pizza\",\n      \"quantity_sold\": 1,\n      \"revenue\": \"16.90\"\n    },\n    {\n      \"food_name\": \"Mango Passionfruit Sparkler\",\n      \"quantity_sold\": 2,\n      \"revenue\": \"11.80\"\n    },\n    {\n      \"food_name\": \"Honey Garlic Chicken Wings\",\n      \"quantity_sold\": 1,\n      \"revenue\": \"11.50\"\n    },\n    {\n      \"food_name\": \"Crispy Cajun Fries Basket\",\n      \"quantity_sold\": 2,\n      \"revenue\": \"11.00\"\n    },\n    {\n      \"food_name\": \"Iced Belgian Mocha Latte\",\n      \"quantity_sold\": 2,\n      \"revenue\": \"10.40\"\n    }\n  ]\n\
+      }"
+order: 1000

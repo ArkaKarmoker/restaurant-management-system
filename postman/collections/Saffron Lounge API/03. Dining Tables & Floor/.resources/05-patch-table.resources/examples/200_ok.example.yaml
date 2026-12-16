@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: PATCH
+  url: '{{baseUrl}}/api/tables/17/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"location\": \"Main Dining\"\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 17,\n  \"table_number\": \"T-PM99\",\n  \"seating_capacity\": 6,\n  \"status\": \"Available\",\n  \"location\": \"Main Dining\",\n  \"created_at\": \"2026-12-16T20:57:31.232729Z\",\n  \"updated_at\": \"2026-12-16T20:57:32.168480Z\"\n}"
+order: 1000

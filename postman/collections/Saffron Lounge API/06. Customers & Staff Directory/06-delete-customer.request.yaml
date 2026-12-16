@@ -1,0 +1,19 @@
+$kind: http-request
+name: "Delete Customer Account (Admin Cleanup)"
+description: "Delete the temporary verification user account (also cleans up its isolated test order)."
+url: "{{baseUrl}}/api/customers/{{tempUserId}}/"
+method: DELETE
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Deleted temp customer (204)", () => pm.response.to.have.status(204));
+examples: "./.resources/06-delete-customer.resources/examples"
+order: 6000

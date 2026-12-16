@@ -1,0 +1,19 @@
+$kind: http-request
+name: "Delete Food Item (Admin)"
+description: "Delete a single menu item (Admin only)."
+url: "{{baseUrl}}/api/foods/{{tempFoodId}}/"
+method: DELETE
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Deleted food item (204)", () => pm.response.to.have.status(204));
+examples: "./.resources/16-delete-food.resources/examples"
+order: 16000

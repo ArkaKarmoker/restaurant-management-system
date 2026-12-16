@@ -1,0 +1,20 @@
+$kind: http-request
+name: "Get Order Detail"
+description: "Retrieve itemized order details and payment summary."
+url: "{{baseUrl}}/api/orders/{{tempOrderId}}/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Matches tempOrderId", () => pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get("tempOrderId")));
+examples: "./.resources/04-get-order-detail.resources/examples"
+order: 4000

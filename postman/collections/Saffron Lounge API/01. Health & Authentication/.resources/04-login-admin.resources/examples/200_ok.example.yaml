@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: POST
+  url: '{{baseUrl}}/api/login/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"username\": \"admin\",\n  \"password\": \"<password>\"\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"message\": \"Login successful.\",\n  \"user\": {\n    \"id\": 1,\n    \"username\": \"admin\",\n    \"email\": \"admin@saffronlounge.local\",\n    \"first_name\": \"Alex\",\n    \"last_name\": \"Morgan\",\n    \"role\": \"ADMIN\",\n    \"phone\": \"+1-555-0100\",\n    \"address\": \"100 Culinary Blvd, Suite 1\",\n    \"is_active\": true,\n    \"date_joined\": \"2026-12-16T18:06:06.117240Z\",\n    \"orders_count\": 0,\n    \"total_spent\": \"0.00\"\n  },\n  \"refresh\": \"<jwt-refresh-token>\",\n  \"access\": \"<jwt-access-token>\"\n}"
+order: 1000

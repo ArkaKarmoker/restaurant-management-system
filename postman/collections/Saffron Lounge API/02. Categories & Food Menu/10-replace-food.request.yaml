@@ -1,0 +1,38 @@
+$kind: http-request
+name: "Replace Food Item (PUT, Admin)"
+description: "Full update of a menu item (Admin only)."
+url: "{{baseUrl}}/api/foods/{{tempFoodId}}/"
+method: PUT
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Grilled Chicken Bowl Deluxe",
+      "description": "<p>Updated via PUT</p>",
+      "category": {{tempCategoryId}},
+      "price": "15.50",
+      "preparation_time": 20,
+      "is_available": true,
+      "is_featured": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Updated name & price", () => {
+        const d = pm.response.json();
+        pm.expect(d.name).to.eql("Postman Grilled Chicken Bowl Deluxe");
+        pm.expect(d.price).to.eql("15.50");
+      });
+examples: "./.resources/10-replace-food.resources/examples"
+order: 10000

@@ -1,16 +1,15 @@
 $kind: collection
 name: Saffron Lounge API
 description: |-
-  Full-stack Restaurant Management System REST API built with Django REST Framework & SimpleJWT.
+  Complete REST API specification, automated regression suite, and interactive documentation for **Saffron Lounge — Restaurant Management System** (Django 5 + DRF + SimpleJWT).
+
+  ### Coverage
+  - **54/54 API Endpoints** across Health, JWT Auth, Categories, Food Menu, Dining Tables, Shopping Cart, Orders, Billing/Payments, Customer Directory, and Executive Analytics.
+  - **Automated `pm.test()` Assertions:** Validates HTTP status codes, JSON response contracts, server-side price/total calculation, RBAC `403 Forbidden` guards, and atomic bulk operations.
+  - **Safe End-to-End Execution:** Uses temporary isolated test records (`tempUserId`, `tempCategoryId`, `tempFoodId`, `tempTableId`, `tempOrderId`) and cleans them up automatically so seeded data stays intact.
 
   ### Authentication
-  - Public endpoints: `/api/health/`, `/api/categories/`, `/api/foods/`, `/api/tables/`
-  - Protected endpoints use `Authorization: Bearer <token>`.
-  - Run **Login (Customer)** or **Login (Admin)** first to populate `customerToken` and `adminToken` automatically.
-
-  ### Environments
-  - **Production (Render):** `https://saffron-lounge-api.onrender.com`
-  - **Local Development:** `http://localhost:8000`
+  Run **01. Health & Authentication** first to populate `customerToken`, `tempUserToken`, and `adminToken` automatically.
 variables:
   - key: baseUrl
     value: "https://saffron-lounge-api.onrender.com"
@@ -26,15 +25,35 @@ variables:
     value: ""
   - key: adminToken
     value: ""
+  - key: tempUsername
+    value: ""
+  - key: tempEmail
+    value: ""
+  - key: tempPassword
+    value: "TempPass@1234"
+  - key: tempNewPassword
+    value: "TempPass@5678"
+  - key: tempUserId
+    value: ""
+  - key: tempUserToken
+    value: ""
+  - key: tempUserRefresh
+    value: ""
   - key: categoryId
     value: ""
   - key: foodId
     value: ""
-  - key: tableId
-    value: ""
   - key: cartItemId
     value: ""
-  - key: orderId
+  - key: tempCategoryId
     value: ""
   - key: tempFoodId
+    value: ""
+  - key: tempFoodBulkId
+    value: ""
+  - key: tempTableId
+    value: ""
+  - key: tempOrderId
+    value: ""
+  - key: tempPaymentId
     value: ""

@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Update Customer Account (PATCH, Admin)"
+description: "Partially update customer fields (Admin only)."
+url: "{{baseUrl}}/api/customers/{{tempUserId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "phone": "+8801711111111"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Phone updated", () => pm.expect(pm.response.json().phone).to.eql("+8801711111111"));
+examples: "./.resources/04-patch-customer.resources/examples"
+order: 4000

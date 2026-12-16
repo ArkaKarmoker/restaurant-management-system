@@ -1,0 +1,20 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/customers/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "[\n  {\n    \"id\": 6,\n    \"username\": \"pm_user_1797454637119\",\n    \"email\": \"pm_user_1797454637119@saffronlounge.local\",\n    \"first_name\": \"Updated\",\n    \"last_name\": \"Verifier\",\n    \"role\": \"CUSTOMER\",\n    \"phone\": \"+8801811111111\",\n    \"address\": \"House 10, Road 4, Dhanmondi, Dhaka\",\n    \"is_active\": true,\n    \"date_joined\": \"2026-12-16T20:57:16.395431Z\",\n    \"orders_count\": 1,\n    \"total_spent\": \"16.90\"\n  },\n  {\n    \"id\": 5,\n    \"username\": \"pm_user_1797454605332\",\n    \"email\": \"pm_user_1797454605332@saffronlounge.local\",\n    \"first_name\": \"Updated\",\n    \"last_name\": \"Verifier\",\n    \"role\": \"CUSTOMER\",\n    \"phone\": \"+8801811111111\",\n    \"address\": \"House 10, Road 4, Dhanmondi, Dhaka\",\n    \"is_active\": true,\n    \"date_joined\": \"2026-12-16T20:56:44.875313Z\",\n    \"orders_count\": 0,\n    \"total_spent\": \"0.00\"\n  },\n  {\n    \"id\": 4,\n    \"username\": \"sarah\",\n  \
+      \  \"email\": \"sarah@saffronlounge.local\",\n    \"first_name\": \"Sarah\",\n    \"last_name\": \"Jenkins\",\n    \"role\": \"CUSTOMER\",\n    \"phone\": \"+1-555-0205\",\n    \"address\": \"18 Oakwood Avenue\",\n    \"is_active\": true,\n    \"date_joined\": \"2026-12-16T18:06:18.691957Z\",\n    \"orders_count\": 3,\n    \"total_spent\": \"65.70\"\n  },\n  {\n    \"id\": 3,\n    \"username\": \"customer\",\n    \"email\": \"customer@saffronlounge.local\",\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"role\": \"CUSTOMER\",\n    \"phone\": \"+1-555-0199\",\n    \"address\": \"742 Evergreen Terrace, Apt 4B\",\n    \"is_active\": true,\n    \"date_joined\": \"2026-12-16T18:06:14.751855Z\",\n    \"orders_count\": 3,\n    \"total_spent\": \"89.20\"\n  },\n  {\n    \"id\": 2,\n    \"username\": \"staff\",\n    \"email\": \"staff@saffronlounge.local\",\n    \"first_name\": \"Jamie\",\n    \"last_name\": \"Chen\",\n    \"role\": \"STAFF\",\n    \"phone\": \"+1-555-0101\"\
+      ,\n    \"address\": \"24 Kitchen Lane\",\n    \"is_active\": true,\n    \"date_joined\": \"2026-12-16T18:06:10.306638Z\",\n    \"orders_count\": 0,\n    \"total_spent\": \"0.00\"\n  },\n  {\n    \"id\": 1,\n    \"username\": \"admin\",\n    \"email\": \"admin@saffronlounge.local\",\n    \"first_name\": \"Alex\",\n    \"last_name\": \"Morgan\",\n    \"role\": \"ADMIN\",\n    \"phone\": \"+1-555-0100\",\n    \"address\": \"100 Culinary Blvd, Suite 1\",\n    \"is_active\": true,\n    \"date_joined\": \"2026-12-16T18:06:06.117240Z\",\n    \"orders_count\": 0,\n    \"total_spent\": \"0.00\"\n  }\n]"
+order: 1000

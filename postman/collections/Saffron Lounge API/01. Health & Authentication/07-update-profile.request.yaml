@@ -1,0 +1,33 @@
+$kind: http-request
+name: "Update Profile"
+description: "Partially update authenticated user contact details (first name, phone, address)."
+url: "{{baseUrl}}/api/profile/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "first_name": "Updated",
+      "phone": "+8801811111111"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Updated fields persisted", () => {
+        const data = pm.response.json();
+        pm.expect(data.first_name).to.eql("Updated");
+        pm.expect(data.phone).to.eql("+8801811111111");
+      });
+examples: "./.resources/07-update-profile.resources/examples"
+order: 7000

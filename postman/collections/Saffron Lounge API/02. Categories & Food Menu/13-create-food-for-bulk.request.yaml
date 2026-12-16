@@ -1,0 +1,34 @@
+$kind: http-request
+name: "Create Second Temp Dish (for Bulk Actions)"
+description: "Create a second temporary dish to verify atomic bulk availability and bulk delete endpoints."
+url: "{{baseUrl}}/api/foods/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Bulk Test Dish",
+      "description": "<p>For bulk endpoint test</p>",
+      "category": {{tempCategoryId}},
+      "price": "9.50",
+      "preparation_time": 10,
+      "is_available": true,
+      "is_featured": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Created second temp dish (201)", () => pm.response.to.have.status(201));
+      pm.test("Stores tempFoodBulkId", () => pm.collectionVariables.set("tempFoodBulkId", String(pm.response.json().id)));
+examples: "./.resources/13-create-food-for-bulk.resources/examples"
+order: 13000

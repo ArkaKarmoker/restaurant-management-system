@@ -43,6 +43,7 @@ Full-stack restaurant operations, dining table management, and online food order
 backend/             Django REST API (accounts, menu, tables, orders, dashboard) + Pytest suite
 frontend/            React + TypeScript SPA (customer storefront & admin console) + Vitest suite
 docs/screenshots/    Numbered captures of customer and admin pages
+postman/             Postman v3 collection (54 endpoints), environments, and OpenAPI spec
 render.yaml          Render Blueprint (PostgreSQL + Docker API + React Static Site)
 ```
 

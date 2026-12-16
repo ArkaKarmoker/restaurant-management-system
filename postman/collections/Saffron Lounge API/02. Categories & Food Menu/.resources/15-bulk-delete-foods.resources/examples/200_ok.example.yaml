@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: POST
+  url: '{{baseUrl}}/api/foods/bulk-delete/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"ids\": [\n    31\n  ]\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"deleted\": 1,\n  \"deleted_ids\": [\n    31\n  ],\n  \"not_found_ids\": []\n}"
+order: 1000

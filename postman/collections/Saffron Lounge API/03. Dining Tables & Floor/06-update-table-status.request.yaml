@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Update Table Status (Staff / Admin)"
+description: "Update table occupancy (`Available`, `Reserved`, `Occupied`). Allowed for Staff and Admin."
+url: "{{baseUrl}}/api/tables/{{tempTableId}}/status/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "status": "Reserved"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Table marked Reserved", () => pm.expect(pm.response.json().status).to.eql("Reserved"));
+examples: "./.resources/06-update-table-status.resources/examples"
+order: 6000

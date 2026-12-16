@@ -1,0 +1,19 @@
+$kind: http-request
+name: "Remove Cart Item"
+description: "Remove a single item from the customer cart."
+url: "{{baseUrl}}/api/cart/items/{{cartItemId}}/"
+method: DELETE
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{customerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+examples: "./.resources/04-remove-cart-item.resources/examples"
+order: 4000

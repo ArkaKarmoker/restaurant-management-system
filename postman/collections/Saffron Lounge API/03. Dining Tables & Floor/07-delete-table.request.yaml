@@ -1,0 +1,19 @@
+$kind: http-request
+name: "Delete Dining Table (Admin)"
+description: "Delete the temporary dining table (Admin only)."
+url: "{{baseUrl}}/api/tables/{{tempTableId}}/"
+method: DELETE
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Deleted table (204)", () => pm.response.to.have.status(204));
+examples: "./.resources/07-delete-table.resources/examples"
+order: 7000

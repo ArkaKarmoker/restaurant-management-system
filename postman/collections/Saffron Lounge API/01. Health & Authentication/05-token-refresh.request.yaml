@@ -1,0 +1,29 @@
+$kind: http-request
+name: "Refresh Access Token"
+description: "Rotate JWT refresh token and issue a fresh access token."
+url: "{{baseUrl}}/api/token/refresh/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "refresh": "{{tempUserRefresh}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Token refresh returns 200", () => pm.response.to.have.status(200));
+      pm.test("Returns new access and rotated refresh token", () => {
+        const data = pm.response.json();
+        pm.expect(data.access).to.be.a("string").and.not.empty;
+        pm.collectionVariables.set("tempUserToken", data.access);
+        if (data.refresh) pm.collectionVariables.set("tempUserRefresh", data.refresh);
+      });
+examples: "./.resources/05-token-refresh.resources/examples"
+order: 5000

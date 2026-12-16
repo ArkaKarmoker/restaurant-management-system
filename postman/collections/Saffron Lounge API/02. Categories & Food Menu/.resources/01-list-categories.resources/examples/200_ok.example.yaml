@@ -1,0 +1,20 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/categories/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "[\n  {\n    \"id\": 3,\n    \"name\": \"Burger\",\n    \"slug\": \"burger\",\n    \"icon\": \"burger\",\n    \"description\": \"Juicy smashed and grilled gourmet burgers on toasted brioche.\",\n    \"food_count\": 5,\n    \"available_food_count\": 4,\n    \"created_at\": \"2026-12-16T18:06:22.816042Z\",\n    \"updated_at\": \"2026-12-16T18:06:22.816060Z\"\n  },\n  {\n    \"id\": 5,\n    \"name\": \"Desserts\",\n    \"slug\": \"desserts\",\n    \"icon\": \"cake-slice\",\n    \"description\": \"Decadent house-made pastries, cakes, and sweet finales.\",\n    \"food_count\": 4,\n    \"available_food_count\": 4,\n    \"created_at\": \"2026-12-16T18:06:22.900063Z\",\n    \"updated_at\": \"2026-12-16T18:06:22.900076Z\"\n  },\n  {\n    \"id\": 4,\n    \"name\": \"Drinks\",\n    \"slug\": \"drinks\",\n    \"icon\": \"cup-soda\",\n    \"description\": \"Handcrafted mocktails, specialty coffees, and chilled refreshments.\",\n    \"food_count\": 4,\n    \"available_food_count\": 4,\n \
+      \   \"created_at\": \"2026-12-16T18:06:22.894548Z\",\n    \"updated_at\": \"2026-12-16T18:06:22.894569Z\"\n  },\n  {\n    \"id\": 1,\n    \"name\": \"Fast Food\",\n    \"slug\": \"fast-food\",\n    \"icon\": \"drumstick\",\n    \"description\": \"Crispy, golden crowd-pleasers made fresh to order.\",\n    \"food_count\": 5,\n    \"available_food_count\": 5,\n    \"created_at\": \"2026-12-16T18:06:22.804815Z\",\n    \"updated_at\": \"2026-12-16T18:06:22.804835Z\"\n  },\n  {\n    \"id\": 2,\n    \"name\": \"Pizza\",\n    \"slug\": \"pizza\",\n    \"icon\": \"pizza\",\n    \"description\": \"Artisan wood-fired pizzas crafted with 48-hour fermented dough.\",\n    \"food_count\": 5,\n    \"available_food_count\": 5,\n    \"created_at\": \"2026-12-16T18:06:22.810929Z\",\n    \"updated_at\": \"2026-12-16T18:06:22.810943Z\"\n  },\n  {\n    \"id\": 6,\n    \"name\": \"Rice and Meals\",\n    \"slug\": \"rice-and-meals\",\n    \"icon\": \"soup\",\n    \"description\": \"Hearty signature rice bowls,\
+      \ grilled platters, and chef specials.\",\n    \"food_count\": 5,\n    \"available_food_count\": 5,\n    \"created_at\": \"2026-12-16T18:06:22.905541Z\",\n    \"updated_at\": \"2026-12-16T18:06:22.905555Z\"\n  }\n]"
+order: 1000

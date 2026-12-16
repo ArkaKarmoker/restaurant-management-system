@@ -1,0 +1,38 @@
+$kind: http-request
+name: "Create Food Item (Admin)"
+description: "Create a new menu item inside the temporary category (Admin only)."
+url: "{{baseUrl}}/api/foods/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Grilled Chicken Bowl",
+      "description": "<p>Herb marinated grilled chicken over saffron rice</p>",
+      "category": {{tempCategoryId}},
+      "price": "14.50",
+      "preparation_time": 18,
+      "is_available": true,
+      "is_featured": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Created food item (201)", () => pm.response.to.have.status(201));
+      pm.test("Stores tempFoodId", () => {
+        const dish = pm.response.json();
+        pm.expect(dish.id).to.be.a("number");
+        pm.collectionVariables.set("tempFoodId", String(dish.id));
+      });
+examples: "./.resources/08-create-food.resources/examples"
+order: 8000

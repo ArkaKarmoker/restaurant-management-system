@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: PUT
+  url: '{{baseUrl}}/api/foods/30/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"name\": \"Postman Grilled Chicken Bowl Deluxe\",\n  \"description\": \"<p>Updated via PUT</p>\",\n  \"category\": 7,\n  \"price\": \"15.50\",\n  \"preparation_time\": 20,\n  \"is_available\": true,\n  \"is_featured\": false\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 30,\n  \"name\": \"Postman Grilled Chicken Bowl Deluxe\",\n  \"description\": \"<p>Updated via PUT</p>\",\n  \"image\": null,\n  \"category\": 7,\n  \"category_name\": \"Postman Seasonal Updated\",\n  \"price\": \"15.50\",\n  \"is_available\": true,\n  \"is_featured\": false,\n  \"preparation_time\": 20,\n  \"created_at\": \"2026-12-16T20:57:27.643632Z\",\n  \"updated_at\": \"2026-12-16T20:57:28.285099Z\"\n}"
+order: 1000

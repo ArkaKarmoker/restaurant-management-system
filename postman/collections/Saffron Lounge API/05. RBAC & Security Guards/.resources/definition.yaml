@@ -1,4 +1,0 @@
-$kind: collection
-name: 05. RBAC & Security Guards
-description: "Role-based access control checks verifying customers cannot access admin operations."
-order: 5000

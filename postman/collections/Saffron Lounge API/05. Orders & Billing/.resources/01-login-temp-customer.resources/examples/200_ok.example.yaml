@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: POST
+  url: '{{baseUrl}}/api/login/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"username\": \"pm_user_1797454637119\",\n  \"password\": \"<password>\"\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"message\": \"Login successful.\",\n  \"user\": {\n    \"id\": 6,\n    \"username\": \"pm_user_1797454637119\",\n    \"email\": \"pm_user_1797454637119@saffronlounge.local\",\n    \"first_name\": \"Updated\",\n    \"last_name\": \"Verifier\",\n    \"role\": \"CUSTOMER\",\n    \"phone\": \"+8801811111111\",\n    \"address\": \"House 10, Road 4, Dhanmondi, Dhaka\",\n    \"is_active\": true,\n    \"date_joined\": \"2026-12-16T20:57:16.395431Z\",\n    \"orders_count\": 0,\n    \"total_spent\": \"0.00\"\n  },\n  \"refresh\": \"<jwt-refresh-token>\",\n  \"access\": \"<jwt-access-token>\"\n}"
+order: 1000

@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Update Dining Table (PATCH, Admin)"
+description: "Partial update of a dining table location (Admin only)."
+url: "{{baseUrl}}/api/tables/{{tempTableId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "location": "Main Dining"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Location patched", () => pm.expect(pm.response.json().location).to.eql("Main Dining"));
+examples: "./.resources/05-patch-table.resources/examples"
+order: 5000

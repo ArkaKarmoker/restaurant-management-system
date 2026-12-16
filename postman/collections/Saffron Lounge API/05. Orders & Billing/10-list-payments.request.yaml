@@ -1,0 +1,20 @@
+$kind: http-request
+name: "List Payments Ledger (Admin)"
+description: "List all order bills and payment settlement statuses (Admin only)."
+url: "{{baseUrl}}/api/payments/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Returns payment records array", () => pm.expect(pm.response.json()).to.be.an("array").that.is.not.empty);
+examples: "./.resources/10-list-payments.resources/examples"
+order: 10000

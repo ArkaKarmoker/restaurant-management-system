@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Toggle Food Availability (PATCH, Admin)"
+description: "Toggle or explicitly set single-item availability (Admin only)."
+url: "{{baseUrl}}/api/foods/{{tempFoodId}}/availability/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "is_available": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Item marked unavailable", () => pm.expect(pm.response.json().is_available).to.eql(false));
+examples: "./.resources/12-toggle-food-availability.resources/examples"
+order: 12000

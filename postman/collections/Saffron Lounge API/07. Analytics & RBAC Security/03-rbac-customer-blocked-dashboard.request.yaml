@@ -1,0 +1,19 @@
+$kind: http-request
+name: "RBAC: Customer Blocked from Dashboard (403)"
+description: "Security check: customers must receive `403 Forbidden` on admin analytics endpoints."
+url: "{{baseUrl}}/api/dashboard/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{customerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Customer receives 403 Forbidden", () => pm.response.to.have.status(403));
+examples: "./.resources/03-rbac-customer-blocked-dashboard.resources/examples"
+order: 3000

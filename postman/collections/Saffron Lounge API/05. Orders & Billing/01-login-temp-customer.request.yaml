@@ -1,0 +1,25 @@
+$kind: http-request
+name: "Login Temp Customer (for Isolated Order)"
+description: "Authenticate the temporary test customer after password change so the test order can be isolated and cleaned up with the temp user."
+url: "{{baseUrl}}/api/login/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{tempUsername}}",
+      "password": "{{tempNewPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Stores tempUserToken", () => pm.collectionVariables.set("tempUserToken", pm.response.json().access));
+examples: "./.resources/01-login-temp-customer.resources/examples"
+order: 1000

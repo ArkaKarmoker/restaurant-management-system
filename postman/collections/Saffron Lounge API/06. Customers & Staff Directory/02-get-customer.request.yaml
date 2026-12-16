@@ -1,0 +1,20 @@
+$kind: http-request
+name: "Get Customer Detail (Admin)"
+description: "Retrieve a single customer/staff account record (Admin only)."
+url: "{{baseUrl}}/api/customers/{{tempUserId}}/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Matches tempUserId", () => pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get("tempUserId")));
+examples: "./.resources/02-get-customer.resources/examples"
+order: 2000

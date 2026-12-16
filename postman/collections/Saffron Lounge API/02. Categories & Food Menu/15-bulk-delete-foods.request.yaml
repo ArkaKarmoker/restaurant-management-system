@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Bulk Delete Food Items (Admin)"
+description: "Atomically delete multiple menu items in one request (Admin only)."
+url: "{{baseUrl}}/api/foods/bulk-delete/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "ids": [{{tempFoodBulkId}}]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Bulk delete returns 200", () => pm.response.to.have.status(200));
+      pm.test("Deleted 1 item cleanly", () => pm.expect(pm.response.json().deleted).to.eql(1));
+examples: "./.resources/15-bulk-delete-foods.resources/examples"
+order: 15000

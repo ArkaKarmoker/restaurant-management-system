@@ -1,0 +1,31 @@
+$kind: http-request
+name: "Replace Dining Table (PUT, Admin)"
+description: "Full update of a dining table (Admin only)."
+url: "{{baseUrl}}/api/tables/{{tempTableId}}/"
+method: PUT
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "table_number": "T-PM99",
+      "seating_capacity": 6,
+      "status": "Available",
+      "location": "VIP Lounge"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Seating capacity updated to 6", () => pm.expect(pm.response.json().seating_capacity).to.eql(6));
+examples: "./.resources/04-replace-table.resources/examples"
+order: 4000

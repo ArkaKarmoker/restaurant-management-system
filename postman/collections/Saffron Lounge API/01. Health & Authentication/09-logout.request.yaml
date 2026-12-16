@@ -1,0 +1,30 @@
+$kind: http-request
+name: "Logout (Blacklist Refresh Token)"
+description: "Blacklist the active refresh token on logout."
+url: "{{baseUrl}}/api/logout/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "refresh": "{{tempUserRefresh}}"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Logged out message returned", () => {
+        pm.expect(pm.response.json().message).to.include("Logged out");
+      });
+examples: "./.resources/09-logout.resources/examples"
+order: 9000

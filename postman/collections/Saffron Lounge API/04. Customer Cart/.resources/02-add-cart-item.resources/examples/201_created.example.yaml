@@ -1,0 +1,27 @@
+$kind: http-example
+name: 201 Created
+request:
+  method: POST
+  url: '{{baseUrl}}/api/cart/items/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"food_item\": 2,\n  \"quantity\": 2\n}"
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 1,\n  \"items\": [\n    {\n      \"id\": 2,\n      \"food_item\": 6,\n      \"food_item_detail\": {\n        \"id\": 6,\n        \"name\": \"Double Smash Mutton Burger\",\n        \"description\": \"<p>Two lacy-edged, flat-top seared <strong>spiced mutton smash patties</strong> layered with double melted aged cheddar, slow-caramelized sweet onions, crisp leaf lettuce, and tangy house dill pickles. Served inside a warm butter-toasted sesame brioche bun with our signature smoky bistro sauce.</p>\",\n        \"image\": \"https://saffron-lounge-api.onrender.com/media/foods/double_smash_mutton_burger.jpg\",\n        \"category\": 3,\n        \"category_name\": \"Burger\",\n        \"price\": \"13.50\",\n        \"is_available\": true,\n        \"is_featured\": true,\n        \"preparation_time\": 14,\n        \"created_at\": \"2026-12-16T18:06:23.093659Z\",\n        \"updated_at\": \"2026-12-16T19:29:37.073060Z\"\n      },\n      \"quantity\": 1,\n      \"subtotal\"\
+      : \"13.50\",\n      \"is_available\": true,\n      \"created_at\": \"2026-12-16T20:19:44.754600Z\",\n      \"updated_at\": \"2026-12-16T20:19:44.754617Z\"\n    },\n    {\n      \"id\": 3,\n      \"food_item\": 23,\n      \"food_item_detail\": {\n        \"id\": 23,\n        \"name\": \"Classic Mint Mojito Cooler\",\n        \"description\": \"<p>Freshly muddled garden spearmint leaves, zesty hand-pressed lime juice, and pure raw cane syrup poured over crushed ice. Finished with crisp sparkling soda for an ultra-refreshing palate cleanser.</p>\",\n        \"image\": \"https://saffron-lounge-api.onrender.com/media/foods/classic_mint_mojito_cooler.jpg\",\n        \"category\": 4,\n        \"category_name\": \"Drinks\",\n        \"price\": \"4.90\",\n        \"is_available\": true,\n        \"is_featured\": false,\n        \"preparation_time\": 5,\n        \"created_at\": \"2026-12-16T18:06:23.400894Z\",\n        \"updated_at\": \"2026-12-16T19:29:37.293018Z\"\n      },\n      \"quantity\"\
+      : 1,\n      \"subtotal\": \"4.90\",\n      \"is_available\": true,\n      \"created_at\": \"2026-12-16T20:19:54.961077Z\",\n      \"updated_at\": \"2026-12-16T20:19:54.961090Z\"\n    },\n    {\n      \"id\": 4,\n      \"food_item\": 26,\n      \"food_item_detail\": {\n        \"id\": 26,\n        \"name\": \"Basque Burnt Cheesecake\",\n        \"description\": \"<p>Authentic San Sebastián-style crustless cheesecake baked at high heat for a <strong>deeply caramelized mahogany top</strong> and an impossibly creamy, custard-like center. Paired with tart house-simmered wild berry compote.</p>\",\n        \"image\": \"https://saffron-lounge-api.onrender.com/media/foods/basque_burnt_cheesecake.jpg\",\n        \"category\": 5,\n        \"category_name\": \"Desserts\",\n        \"price\": \"8.50\",\n        \"is_available\": true,\n        \"is_featured\": false,\n        \"preparation_time\": 10,\n        \"created_at\": \"2026-12-16T18:06:23.423457Z\",\n        \"updated_at\": \"2026-12-16T19:29:37.382769Z\"\
+      \n      },\n      \"quantity\": 1,\n      \"subtotal\": \"8.50\",\n      \"is_available\": true,\n      \"created_at\": \"2026-12-16T20:20:04.118971Z\",\n      \"updated_at\": \"2026-12-16T20:20:04.118984Z\"\n    },\n    {\n      \"id\": 6,\n      \"food_item\": 2,\n      \"food_item_detail\": {\n        \"id\": 2,\n        \"name\": \"BBQ Smoked Chicken Pizza\",\n        \"description\": \"<p>Wood-fired artisan crust brushed with hickory-smoked barbecue sauce and layered with <strong>char-grilled smoky chicken strips</strong>, sweet caramelized red onion rings, and golden melted mozzarella. Finished fresh out of the oven with chopped garden cilantro and a light sweet-chili glaze.</p>\",\n        \"image\": \"https://saffron-lounge-api.onrender.com/media/foods/bbq_smoked_chicken_pizza.jpg\",\n        \"category\": 2,\n        \"category_name\": \"Pizza\",\n        \"price\": \"16.90\",\n        \"is_available\": true,\n        \"is_featured\": true,\n        \"preparation_time\": 20,\n\
+      \        \"created_at\": \"2026-12-16T18:06:22.994125Z\",\n        \"updated_at\": \"2026-12-16T19:29:36.991387Z\"\n      },\n      \"quantity\": 2,\n      \"subtotal\": \"33.80\",\n      \"is_available\": true,\n      \"created_at\": \"2026-12-16T20:57:33.466653Z\",\n      \"updated_at\": \"2026-12-16T20:57:33.466669Z\"\n    }\n  ],\n  \"total_items\": 5,\n  \"subtotal\": \"60.70\",\n  \"total_amount\": \"60.70\",\n  \"has_unavailable_items\": false,\n  \"updated_at\": \"2026-12-16T18:19:57.717285Z\"\n}"
+order: 1000

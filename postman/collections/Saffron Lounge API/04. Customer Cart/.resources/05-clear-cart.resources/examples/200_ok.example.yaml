@@ -1,0 +1,18 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: DELETE
+  url: '{{baseUrl}}/api/cart/clear/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 1,\n  \"items\": [],\n  \"total_items\": 0,\n  \"subtotal\": \"0.00\",\n  \"total_amount\": \"0.00\",\n  \"has_unavailable_items\": false,\n  \"updated_at\": \"2026-12-16T18:19:57.717285Z\"\n}"
+order: 1000

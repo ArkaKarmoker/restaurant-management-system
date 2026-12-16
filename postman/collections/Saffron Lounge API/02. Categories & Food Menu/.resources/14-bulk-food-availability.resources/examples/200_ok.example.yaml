@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: POST
+  url: '{{baseUrl}}/api/foods/bulk-availability/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"ids\": [\n    30,\n    31\n  ],\n  \"is_available\": true\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"updated\": 2,\n  \"updated_ids\": [\n    30,\n    31\n  ],\n  \"not_found_ids\": [],\n  \"is_available\": true\n}"
+order: 1000

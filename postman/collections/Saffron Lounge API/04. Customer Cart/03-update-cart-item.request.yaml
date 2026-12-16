@@ -1,0 +1,32 @@
+$kind: http-request
+name: "Update Cart Item Quantity"
+description: "Update quantity of an existing cart item; backend recalculates totals."
+url: "{{baseUrl}}/api/cart/items/{{cartItemId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "quantity": 1
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{customerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Updated quantity persisted", () => {
+        const itemId = Number(pm.collectionVariables.get("cartItemId"));
+        const found = pm.response.json().items.find((it) => it.id === itemId);
+        pm.expect(found.quantity).to.eql(1);
+      });
+examples: "./.resources/03-update-cart-item.resources/examples"
+order: 3000

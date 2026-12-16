@@ -1,0 +1,4 @@
+$kind: collection
+name: "05. Orders & Billing"
+description: "Atomic order checkout, order lifecycle transitions, bulk status updates, printable bills, and payment ledger."
+order: 5000

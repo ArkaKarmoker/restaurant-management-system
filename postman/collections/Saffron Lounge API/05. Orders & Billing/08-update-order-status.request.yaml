@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Update Order Status (PATCH, Staff / Admin)"
+description: "Transition an order through the 6-stage lifecycle (`Pending \u2192 Confirmed \u2192 Preparing \u2192 Ready \u2192 Completed / Cancelled`)."
+url: "{{baseUrl}}/api/orders/{{tempOrderId}}/status/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "status": "Confirmed"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Order status is Confirmed", () => pm.expect(pm.response.json().status).to.eql("Confirmed"));
+examples: "./.resources/08-update-order-status.resources/examples"
+order: 8000

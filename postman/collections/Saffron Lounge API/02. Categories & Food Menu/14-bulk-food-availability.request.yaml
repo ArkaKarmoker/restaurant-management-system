@@ -1,0 +1,33 @@
+$kind: http-request
+name: "Bulk Toggle Food Availability (Admin)"
+description: "Atomically enable or disable availability across multiple selected menu items."
+url: "{{baseUrl}}/api/foods/bulk-availability/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "ids": [{{tempFoodId}}, {{tempFoodBulkId}}],
+      "is_available": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Bulk availability returns 200", () => pm.response.to.have.status(200));
+      pm.test("Updated 2 items", () => {
+        const res = pm.response.json();
+        pm.expect(res.updated).to.eql(2);
+        pm.expect(res.is_available).to.eql(true);
+      });
+examples: "./.resources/14-bulk-food-availability.resources/examples"
+order: 14000

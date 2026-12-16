@@ -1,0 +1,4 @@
+$kind: collection
+name: "02. Categories & Food Menu"
+description: "Public menu browsing, category/dish CRUD, availability toggling, and atomic bulk menu endpoints."
+order: 2000

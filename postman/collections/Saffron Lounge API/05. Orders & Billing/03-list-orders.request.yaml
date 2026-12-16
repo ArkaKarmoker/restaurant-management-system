@@ -1,0 +1,20 @@
+$kind: http-request
+name: "List Orders"
+description: "List permitted orders (customers see only their own; staff/admin see all)."
+url: "{{baseUrl}}/api/orders/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Returns customer orders", () => pm.expect(pm.response.json()).to.be.an("array").that.is.not.empty);
+examples: "./.resources/03-list-orders.resources/examples"
+order: 3000

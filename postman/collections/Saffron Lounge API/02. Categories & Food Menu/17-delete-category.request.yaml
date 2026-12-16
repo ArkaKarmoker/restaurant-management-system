@@ -1,0 +1,19 @@
+$kind: http-request
+name: "Delete Category (Admin)"
+description: "Delete the temporary category (Admin only)."
+url: "{{baseUrl}}/api/categories/{{tempCategoryId}}/"
+method: DELETE
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Deleted category (204)", () => pm.response.to.have.status(204));
+examples: "./.resources/17-delete-category.resources/examples"
+order: 17000

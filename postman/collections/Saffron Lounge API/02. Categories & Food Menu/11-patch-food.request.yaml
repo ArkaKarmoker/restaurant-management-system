@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Update Food Item (PATCH, Admin)"
+description: "Partial update of a menu item price (Admin only)."
+url: "{{baseUrl}}/api/foods/{{tempFoodId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "price": "16.00"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Price patched to 16.00", () => pm.expect(pm.response.json().price).to.eql("16.00"));
+examples: "./.resources/11-patch-food.resources/examples"
+order: 11000

@@ -1,0 +1,23 @@
+$kind: http-example
+name: 403 Forbidden
+request:
+  method: POST
+  url: '{{baseUrl}}/api/foods/bulk-delete/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"ids\": [\n    2\n  ]\n}"
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"detail\": \"Administrator privileges are required to perform this action.\"\n}"
+order: 1000

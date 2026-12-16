@@ -1,0 +1,4 @@
+$kind: collection
+name: "06. Customers & Staff Directory"
+description: "Admin user directory management, role updates, bulk activate/disable, and account cleanup."
+order: 6000

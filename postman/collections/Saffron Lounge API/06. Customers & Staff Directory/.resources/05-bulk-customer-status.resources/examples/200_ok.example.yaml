@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: PATCH
+  url: '{{baseUrl}}/api/customers/bulk-status/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"ids\": [\n    6\n  ],\n  \"is_active\": false\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"updated\": 1,\n  \"updated_ids\": [\n    6\n  ],\n  \"not_found_ids\": [],\n  \"is_active\": false\n}"
+order: 1000

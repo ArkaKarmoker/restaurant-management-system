@@ -1,0 +1,28 @@
+$kind: http-request
+name: "Update Category (PATCH, Admin)"
+description: "Partial update of a category description (Admin only)."
+url: "{{baseUrl}}/api/categories/{{tempCategoryId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "description": "Patched category description"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Description patched", () => pm.expect(pm.response.json().description).to.eql("Patched category description"));
+examples: "./.resources/05-patch-category.resources/examples"
+order: 5000

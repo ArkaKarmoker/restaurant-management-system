@@ -1,0 +1,20 @@
+$kind: http-request
+name: "Clear Customer Cart"
+description: "Clear all items from the authenticated customer's cart."
+url: "{{baseUrl}}/api/cart/clear/"
+method: DELETE
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{customerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Cart is empty", () => pm.expect(pm.response.json().total_items).to.eql(0));
+examples: "./.resources/05-clear-cart.resources/examples"
+order: 5000

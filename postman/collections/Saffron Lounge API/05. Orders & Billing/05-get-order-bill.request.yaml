@@ -1,0 +1,24 @@
+$kind: http-request
+name: "Get Order Bill"
+description: "Fetch official itemized tax & order bill for a permitted order."
+url: "{{baseUrl}}/api/orders/{{tempOrderId}}/bill/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Bill includes bill_number and payment summary", () => {
+        const bill = pm.response.json();
+        pm.expect(bill.bill_number).to.be.a("string").and.not.empty;
+        pm.expect(bill.payment).to.have.property("payment_status");
+      });
+examples: "./.resources/05-get-order-bill.resources/examples"
+order: 5000

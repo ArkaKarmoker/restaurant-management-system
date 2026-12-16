@@ -1,0 +1,16 @@
+$kind: http-request
+name: "Get Dining Table Detail"
+description: "Retrieve a single dining table by ID."
+url: "{{baseUrl}}/api/tables/{{tempTableId}}/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Matches tempTableId", () => pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get("tempTableId")));
+examples: "./.resources/03-get-table.resources/examples"
+order: 3000

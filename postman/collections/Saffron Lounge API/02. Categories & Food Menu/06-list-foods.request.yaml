@@ -1,0 +1,21 @@
+$kind: http-request
+name: "List Available Foods"
+description: "Fetch public menu items. Business rule: anonymous and customer callers only see `is_available: true` dishes."
+url: "{{baseUrl}}/api/foods/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("All public dishes are available", () => {
+        const items = pm.response.json();
+        pm.expect(items).to.be.an("array").that.is.not.empty;
+        items.forEach((f) => pm.expect(f.is_available).to.eql(true));
+        pm.collectionVariables.set("foodId", String(items[0].id));
+      });
+examples: "./.resources/06-list-foods.resources/examples"
+order: 6000

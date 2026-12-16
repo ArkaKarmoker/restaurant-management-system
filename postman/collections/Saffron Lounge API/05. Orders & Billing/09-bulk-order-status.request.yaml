@@ -1,0 +1,33 @@
+$kind: http-request
+name: "Bulk Update Order Status (Staff / Admin)"
+description: "Atomically transition multiple orders while enforcing POS business rules."
+url: "{{baseUrl}}/api/orders/bulk-status/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "ids": [{{tempOrderId}}],
+      "status": "Completed"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Bulk status returns 200", () => pm.response.to.have.status(200));
+      pm.test("Updated 1 order to Completed", () => {
+        const res = pm.response.json();
+        pm.expect(res.updated).to.eql(1);
+        pm.expect(res.status).to.eql("Completed");
+      });
+examples: "./.resources/09-bulk-order-status.resources/examples"
+order: 9000

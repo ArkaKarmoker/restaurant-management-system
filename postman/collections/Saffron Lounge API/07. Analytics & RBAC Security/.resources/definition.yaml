@@ -1,0 +1,4 @@
+$kind: collection
+name: "07. Analytics & RBAC Security"
+description: "Executive dashboard KPIs, date-range sales reports, and role-based 403 Forbidden security guards."
+order: 7000

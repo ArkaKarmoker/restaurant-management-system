@@ -14,6 +14,7 @@ import { CategoryIcon, suggestCategoryIcon } from "../components/CategoryIcon";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import { Button } from "../components/ui/Button";
 import { Breadcrumb } from "../components/ui/Breadcrumb";
+import { DishImage } from "../components/ui/DishImage";
 import {
   ChartCard,
   ChartTooltip,
@@ -2190,5 +2191,22 @@ describe("Restaurant Management System Frontend Suite", () => {
     await waitFor(() => {
       expect(screen.queryByRole("region", { name: "Bulk actions" })).not.toBeInTheDocument();
     });
+  });
+
+  it("renders branded kitchen fallback in DishImage when an image URL fails to load", () => {
+    render(
+      <DishImage
+        src="/media/foods/missing-dish.jpg"
+        alt="Missing Dish"
+        fallbackTitle="BBQ Smoked Chicken Pizza"
+      />
+    );
+
+    const img = screen.getByRole("img", { name: "Missing Dish" });
+    fireEvent.error(img);
+
+    expect(screen.queryByRole("img", { name: "Missing Dish" })).not.toBeInTheDocument();
+    expect(screen.getByText("BBQ Smoked Chicken Pizza")).toBeInTheDocument();
+    expect(screen.getByText("Freshly prepared to order")).toBeInTheDocument();
   });
 });

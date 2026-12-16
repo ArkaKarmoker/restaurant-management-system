@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Utensils } from "lucide-react";
 import { resolveMediaUrl } from "../../api/client";
@@ -15,7 +15,7 @@ interface DishImageProps {
 
 /**
  * Shared food image container resolving backend media URLs and rendering
- * consistent kitchen fallback artwork when a dish photo is missing.
+ * consistent kitchen fallback artwork when a dish photo is missing or fails to load.
  */
 export const DishImage: React.FC<DishImageProps> = ({
   src,
@@ -27,13 +27,19 @@ export const DishImage: React.FC<DishImageProps> = ({
   variant = "card",
 }) => {
   const imageUrl = resolveMediaUrl(src);
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [imageUrl]);
 
   return (
     <div className={clsx("overflow-hidden bg-slate-100", className)}>
-      {imageUrl ? (
+      {imageUrl && !hasError ? (
         <img
           src={imageUrl}
           alt={alt}
+          onError={() => setHasError(true)}
           className={clsx("h-full w-full object-cover", imgClassName)}
         />
       ) : variant === "thumb" ? (

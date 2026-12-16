@@ -6,10 +6,9 @@ Full-stack restaurant operations, dining table management, and online food order
 
 ---
 
-## Live Deployment (Render)
+## Live Deployment
 
 - **Live Web App (Frontend):** https://saffron-lounge-ui.onrender.com
-- **API Base URL:** https://saffron-lounge-api.onrender.com/api/
 - **Interactive API Docs (Swagger UI):** https://saffron-lounge-api.onrender.com/api/docs/
 
 > Note: Hosted on Render free tier — the first API request after inactivity may take ~30–50 seconds to wake up.
@@ -54,6 +53,8 @@ render.yaml  Render Blueprint (PostgreSQL + Docker API + React Static Site)
 ### Option 1: Docker Compose (Recommended)
 
 ```bash
+git clone <your-repo-url>
+cd restaurant-management-system
 docker compose up --build
 ```
 
@@ -61,32 +62,30 @@ docker compose up --build
 - **Backend API:** http://localhost:8000/api/
 - **Swagger / OpenAPI Docs:** http://localhost:8000/api/docs/
 
-### Option 2: Local Development
+### Option 2: Local Development (Two Terminals)
 
-**Backend (Python 3.12+):**
+**1. Backend (Python 3.12+):**
 ```bash
 cd backend
 python -m venv .venv
-# Windows: .\.venv\Scripts\Activate.ps1 | macOS/Linux: source .venv/bin/activate
+# Windows (PowerShell): .\.venv\Scripts\Activate.ps1
+# macOS / Linux:        source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # Leave DATABASE_URL empty for SQLite, or set PostgreSQL URL
+cp .env.example .env          # Leave DATABASE_URL empty for SQLite, or set a PostgreSQL URL
 python manage.py migrate
 python manage.py seed_demo_data
 python manage.py runserver 8000
 ```
 
-**Frontend (Node.js 18+):**
+**2. Frontend (Node.js 18+):**
 ```bash
 cd frontend
-cp .env.example .env          # VITE_API_BASE_URL=http://localhost:8000/api
+cp .env.example .env          # Sets VITE_API_BASE_URL=http://localhost:8000/api
 npm install
 npm run dev
 ```
 
-### Option 3: Deploy on Render (Blueprint)
-1. Push this repository to GitHub.
-2. In Render Dashboard, choose **New → Blueprint** and connect the repository (`render.yaml` provisions PostgreSQL, `saffron-lounge-api`, and `saffron-lounge-ui` with SPA routing).
-3. If you rename `saffron-lounge-api`, update `VITE_API_BASE_URL` in `render.yaml` to match `https://<your-api-service>.onrender.com/api`.
+Open **http://localhost:5173** in your browser.
 
 ---
 

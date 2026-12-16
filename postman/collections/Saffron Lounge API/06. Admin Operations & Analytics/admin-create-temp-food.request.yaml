@@ -1,0 +1,37 @@
+$kind: http-request
+name: "Create Temporary Food Item (Admin)"
+description: "Create a temporary test dish to verify Admin CRUD and bulk operations."
+url: "{{baseUrl}}/api/foods/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Smoke Test Dish",
+      "description": "<p>Automated Postman CLI verification dish</p>",
+      "category": {{categoryId}},
+      "price": "11.50",
+      "preparation_time": 12,
+      "is_available": true,
+      "is_featured": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Created temporary dish (201)", () => pm.response.to.have.status(201));
+      pm.test("Stores tempFoodId", () => {
+        const dish = pm.response.json();
+        pm.expect(dish.id).to.be.a("number");
+        pm.collectionVariables.set("tempFoodId", String(dish.id));
+      });
+order: 5000

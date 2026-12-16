@@ -1,0 +1,18 @@
+$kind: http-request
+name: "Customer Blocked from Dashboard (403)"
+description: "Security check: customers must receive `403 Forbidden` when requesting admin analytics."
+url: "{{baseUrl}}/api/dashboard/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{customerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Customer receives 403 Forbidden", () => pm.response.to.have.status(403));
+order: 1000

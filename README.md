@@ -10,6 +10,7 @@ Full-stack restaurant operations, dining table management, and online food order
 
 - **Live Web App (Frontend):** https://saffron-lounge-ui.onrender.com
 - **Interactive API Docs (Swagger UI):** https://saffron-lounge-api.onrender.com/api/docs/
+- **Published Postman Documentation:** https://documenter.getpostman.com/view/53341122/2sBYPy3XHE
 
 > Note: Hosted on Render free tier — the first API request after inactivity may take ~30–50 seconds to wake up.
 
@@ -133,4 +134,7 @@ cd backend && pytest
 
 # Frontend (Vitest + Production Type-check/Build)
 cd frontend && npm test && npm run build
+
+# API Contract & Regression Suite (Postman CLI)
+postman collection run "postman/collections/Saffron Lounge API" -e "postman/environments/Local Development.environment.yaml" --env-var "customerPassword=Customer@1234" --env-var "adminPassword=Admin@1234"
 ```

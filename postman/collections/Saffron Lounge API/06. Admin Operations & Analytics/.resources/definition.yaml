@@ -1,0 +1,4 @@
+$kind: collection
+name: 06. Admin Operations & Analytics
+description: "Executive KPIs, sales reports, payment ledger, user directory, and bulk menu operations."
+order: 6000

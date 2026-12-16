@@ -1,0 +1,40 @@
+$kind: collection
+name: Saffron Lounge API
+description: |-
+  Full-stack Restaurant Management System REST API built with Django REST Framework & SimpleJWT.
+
+  ### Authentication
+  - Public endpoints: `/api/health/`, `/api/categories/`, `/api/foods/`, `/api/tables/`
+  - Protected endpoints use `Authorization: Bearer <token>`.
+  - Run **Login (Customer)** or **Login (Admin)** first to populate `customerToken` and `adminToken` automatically.
+
+  ### Environments
+  - **Production (Render):** `https://saffron-lounge-api.onrender.com`
+  - **Local Development:** `http://localhost:8000`
+variables:
+  - key: baseUrl
+    value: "https://saffron-lounge-api.onrender.com"
+  - key: customerUsername
+    value: customer
+  - key: customerPassword
+    value: ""
+  - key: adminUsername
+    value: admin
+  - key: adminPassword
+    value: ""
+  - key: customerToken
+    value: ""
+  - key: adminToken
+    value: ""
+  - key: categoryId
+    value: ""
+  - key: foodId
+    value: ""
+  - key: tableId
+    value: ""
+  - key: cartItemId
+    value: ""
+  - key: orderId
+    value: ""
+  - key: tempFoodId
+    value: ""

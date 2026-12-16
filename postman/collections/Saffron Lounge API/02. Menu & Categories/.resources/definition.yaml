@@ -1,0 +1,4 @@
+$kind: collection
+name: 02. Menu & Categories
+description: "Public food category and menu browsing with filtering and sorting."
+order: 2000

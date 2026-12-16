@@ -171,3 +171,14 @@ class TestBillingEdgeCasesAndSeeding:
         assert seeded_icons["Desserts"] == "cake-slice"
         assert seeded_icons["Fast Food"] == "drumstick"
         assert seeded_icons["Rice and Meals"] == "soup"
+
+        # Simulate ephemeral disk wipe (e.g. Render restart): file missing while DB record remains
+        sample_food = FoodItem.objects.filter(is_featured=True).first()
+        assert sample_food is not None and sample_food.image
+        sample_name = sample_food.image.name
+        sample_food.image.storage.delete(sample_name)
+        assert not sample_food.image.storage.exists(sample_name)
+
+        call_command("seed_demo_data")
+        sample_food.refresh_from_db()
+        assert sample_food.image.storage.exists(sample_food.image.name)

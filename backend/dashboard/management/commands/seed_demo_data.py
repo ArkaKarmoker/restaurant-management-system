@@ -451,7 +451,14 @@ class Command(BaseCommand):
 
             if photo is not None:
                 expected_rel_path = f"foods/{photo.name}"
-                if f_created or not food.image or food.image.name != expected_rel_path or refresh_images:
+                file_missing = bool(food.image and not food.image.storage.exists(food.image.name))
+                if (
+                    f_created
+                    or not food.image
+                    or food.image.name != expected_rel_path
+                    or file_missing
+                    or refresh_images
+                ):
                     if food.image:
                         food.image.delete(save=False)
                     food.image.save(photo.name, photo, save=True)

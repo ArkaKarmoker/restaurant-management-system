@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: PATCH
+  url: '{{baseUrl}}/api/foods/1/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"variations_input\": [\n    {\"name\": \"Regular (8\\\")\", \"price\": \"590.00\", \"is_default\": false, \"is_available\": true, \"display_order\": 0},\n    {\"name\": \"Medium (10\\\")\", \"price\": \"850.00\", \"is_default\": true, \"is_available\": true, \"display_order\": 1},\n    {\"name\": \"Large (12\\\")\", \"price\": \"1210.00\", \"is_default\": false, \"is_available\": true, \"display_order\": 2}\n  ]\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 1,\n  \"name\": \"BBQ Smoked Chicken Pizza\",\n  \"price\": \"850.00\",\n  \"variations\": [\n    {\"id\": 1, \"name\": \"Regular (8\\\")\", \"price\": \"590.00\", \"is_default\": false, \"is_available\": true, \"display_order\": 0},\n    {\"id\": 2, \"name\": \"Medium (10\\\")\", \"price\": \"850.00\", \"is_default\": true, \"is_available\": true, \"display_order\": 1},\n    {\"id\": 3, \"name\": \"Large (12\\\")\", \"price\": \"1210.00\", \"is_default\": false, \"is_available\": true, \"display_order\": 2}\n  ]\n}"
+order: 1000

@@ -1,0 +1,15 @@
+$kind: http-request
+name: "bKash Callback Verification"
+description: "Execute and verify a bKash Tokenized Checkout callback."
+url: "{{baseUrl}}/api/payments/bkash/callback/?paymentID={{bkashPaymentId}}&status=success&order_id={{tempOrderId}}&response_format=json"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("bKash callback returns 200", () => pm.response.to.have.status(200));
+      pm.test("Payment marked Paid", () => pm.expect(pm.response.json().payment.payment_status).to.eql("Paid"));
+order: 16000

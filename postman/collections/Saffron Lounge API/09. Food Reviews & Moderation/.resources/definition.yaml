@@ -1,0 +1,4 @@
+$kind: collection
+name: "09. Food Reviews & Moderation"
+description: "Customer dish ratings, verified-order reviews, helpful votes, official restaurant replies, and admin moderation."
+order: 9000

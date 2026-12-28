@@ -1,0 +1,30 @@
+$kind: http-request
+name: "Validate Promo Coupon"
+description: "Validate a promotional code against a cart/order subtotal and preview calculated discount."
+url: "{{baseUrl}}/api/coupons/validate/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "code": "WELCOME10",
+      "subtotal": "30.00"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{customerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 or 400 if unseeded", () => {
+        pm.expect([200, 400]).to.include(pm.response.code);
+      });
+examples: "./.resources/03-validate-coupon.resources/examples"
+order: 3000

@@ -1,0 +1,22 @@
+$kind: http-request
+name: "Get Restaurant Settings"
+description: "Fetch singleton restaurant branding, currency, VAT/BIN (Mushak-6.3), service charge, and delivery fee configuration."
+url: "{{baseUrl}}/api/settings/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Returns currency and tax fields", () => {
+        const cfg = pm.response.json();
+        pm.expect(cfg).to.have.property("restaurant_name");
+        pm.expect(cfg).to.have.property("currency_symbol");
+        pm.expect(cfg).to.have.property("vat_percentage");
+        pm.expect(cfg).to.have.property("service_charge_percentage");
+      });
+examples: "./.resources/01-get-settings.resources/examples"
+order: 1000

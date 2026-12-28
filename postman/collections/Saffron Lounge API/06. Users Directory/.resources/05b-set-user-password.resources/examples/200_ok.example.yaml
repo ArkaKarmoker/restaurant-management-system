@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: POST
+  url: '{{baseUrl}}/api/users/6/set-password/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"new_password\": \"ResetPassword@2026\",\n  \"confirm_password\": \"ResetPassword@2026\"\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"message\": \"Password updated successfully.\",\n  \"user_id\": 6,\n  \"username\": \"oliver\",\n  \"sessions_revoked\": 1\n}"
+order: 1000

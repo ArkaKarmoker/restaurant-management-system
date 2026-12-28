@@ -1,0 +1,18 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/reviews/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "[\n  {\n    \"id\": 101,\n    \"food_item\": 1,\n    \"food_name\": \"BBQ Smoked Chicken Pizza\",\n    \"user_name\": \"John Doe\",\n    \"rating\": 5,\n    \"title\": \"Crisp wood-fired perfection\",\n    \"is_verified_purchase\": true,\n    \"is_approved\": true,\n    \"admin_reply\": \"\"\n  }\n]"
+order: 1000

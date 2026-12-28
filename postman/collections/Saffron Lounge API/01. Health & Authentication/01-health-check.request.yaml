@@ -11,9 +11,11 @@ scripts:
     language: text/javascript
     code: |-
       pm.test("Status code is 200", () => pm.response.to.have.status(200));
-      pm.test("Service status is ok", () => {
+      pm.test("Service, DB, and Cache probes are ok", () => {
         const data = pm.response.json();
         pm.expect(data.status).to.eql("ok");
+        pm.expect(data.checks.database.status).to.eql("ok");
+        pm.expect(data.checks.cache.status).to.eql("ok");
       });
 examples: "./.resources/01-health-check.resources/examples"
 order: 1000

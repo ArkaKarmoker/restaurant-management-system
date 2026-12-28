@@ -1,0 +1,19 @@
+$kind: http-request
+name: "Trigger Self-Healing Demo Reset (POST, Secret Header)"
+description: "Restores the pristine Saffron Lounge demo database when DEMO_MODE=True and the matching X-Demo-Reset-Token header is provided (used by scheduled cron or manual owner reset)."
+url: "{{baseUrl}}/api/demo/reset/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "X-Demo-Reset-Token"
+    value: "{{demoResetToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 (demo active) or 403 (demo disabled)", () => {
+        pm.expect([200, 403]).to.include(pm.response.code);
+      });
+examples: "./.resources/01c-demo-reset.resources/examples"
+order: 1500

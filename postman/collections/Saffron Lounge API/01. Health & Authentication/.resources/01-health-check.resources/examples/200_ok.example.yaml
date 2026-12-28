@@ -14,5 +14,5 @@ response:
     value: application/json
   body:
     type: json
-    content: "{\n  \"status\": \"ok\",\n  \"service\": \"restaurant-management-api\"\n}"
+    content: "{\n  \"status\": \"ok\",\n  \"service\": \"restaurant-management-api\",\n  \"checks\": {\n    \"database\": { \"status\": \"ok\", \"latency_ms\": 0.42 },\n    \"cache\": { \"status\": \"ok\", \"backend\": \"redis\", \"latency_ms\": 0.35 }\n  }\n}"
 order: 1000

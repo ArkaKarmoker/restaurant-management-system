@@ -1,0 +1,34 @@
+$kind: http-request
+name: "Create Dish Review (Authenticated)"
+description: "Submit a 1-5 star review for a dish (one review per user per dish; automatically tags Verified Purchase if ordered)."
+url: "{{baseUrl}}/api/foods/{{foodId}}/reviews/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "rating": 5,
+      "title": "Crisp wood-fired perfection",
+      "comment": "Arrived piping hot with generous toppings and a beautifully charred artisan crust."
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{customerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Create review returns 201", () => pm.response.to.have.status(201));
+      pm.test("Captures reviewId", () => {
+        const res = pm.response.json();
+        pm.expect(res.rating).to.eql(5);
+        pm.collectionVariables.set("reviewId", String(res.id));
+      });
+examples: "./.resources/02-create-food-review.resources/examples"
+order: 2000

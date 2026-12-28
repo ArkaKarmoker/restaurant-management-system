@@ -1,0 +1,19 @@
+$kind: http-request
+name: "Delete Review (Owner or Admin)"
+description: "Delete a review by ID (allowed for the review author or an administrator)."
+url: "{{baseUrl}}/api/reviews/{{reviewId}}/"
+method: DELETE
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Delete review returns 204", () => pm.response.to.have.status(204));
+examples: "./.resources/06-delete-review.resources/examples"
+order: 6000

@@ -1,0 +1,18 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/settings/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"restaurant_name\": \"Saffron Lounge\",\n  \"address\": \"Rupayan Shopping Square, Block-G, Basundhara RA, Dhaka - 1229, Bangladesh\",\n  \"currency_code\": \"BDT\",\n  \"currency_symbol\": \"৳\",\n  \"currency_exchange_rate\": \"1.000000\",\n  \"bin_number\": \"004829105-0102\",\n  \"vat_percentage\": \"5.00\",\n  \"service_charge_percentage\": \"5.00\",\n  \"delivery_fee\": \"80.00\",\n  \"free_delivery_threshold\": \"1500.00\"\n}"
+order: 1000

@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: "{{baseUrl}}/api/demo/status/"
+  headers:
+    - key: Accept
+      value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "demo_mode": true,
+        "reset_interval_hours": 6,
+        "last_reset_at": "2026-12-28T18:00:00+00:00"
+      }
+order: 1000

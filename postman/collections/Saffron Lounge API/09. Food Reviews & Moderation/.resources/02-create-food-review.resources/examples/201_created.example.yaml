@@ -1,0 +1,23 @@
+$kind: http-example
+name: 201 Created
+request:
+  method: POST
+  url: '{{baseUrl}}/api/foods/1/reviews/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"rating\": 5,\n  \"title\": \"Crisp wood-fired perfection\",\n  \"comment\": \"Arrived piping hot with generous toppings and a beautifully charred artisan crust.\"\n}"
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 101,\n  \"food_item\": 1,\n  \"food_name\": \"BBQ Smoked Chicken Pizza\",\n  \"rating\": 5,\n  \"title\": \"Crisp wood-fired perfection\",\n  \"comment\": \"Arrived piping hot with generous toppings and a beautifully charred artisan crust.\",\n  \"is_verified_purchase\": true,\n  \"is_approved\": true,\n  \"admin_reply\": \"\",\n  \"helpful_count\": 0,\n  \"is_helpful\": false,\n  \"is_owner\": true\n}"
+order: 1000

@@ -1,0 +1,18 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/settings/exchange-rates/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"base_code\": \"BDT\",\n  \"rates\": { \"BDT\": 1.0, \"USD\": 0.0082, \"EUR\": 0.0076, \"GBP\": 0.0065 },\n  \"source\": \"live\",\n  \"cached\": false,\n  \"attribution\": \"Rates by ExchangeRate-API\"\n}"
+order: 1000

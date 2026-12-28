@@ -1,0 +1,23 @@
+$kind: http-request
+name: "List Promo Coupons (Admin)"
+description: "List promotional discount codes and usage counters (Admin only)."
+url: "{{baseUrl}}/api/coupons/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Returns coupons array", () => {
+        const list = pm.response.json();
+        pm.expect(list).to.be.an("array");
+      });
+examples: "./.resources/02-list-coupons.resources/examples"
+order: 2000

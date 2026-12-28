@@ -1,0 +1,23 @@
+$kind: http-request
+name: "Category Hierarchy Tree (DFS)"
+description: "Fetch hierarchical parent and sub-category tree built via DFS traversal and cached in Redis."
+url: "{{baseUrl}}/api/categories/tree/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Returns DFS category tree array", () => {
+        const tree = pm.response.json();
+        pm.expect(tree).to.be.an("array");
+        if (tree.length > 0) {
+          pm.expect(tree[0]).to.have.property("children");
+          pm.expect(tree[0]).to.have.property("total_available_food_count");
+        }
+      });
+examples: "./.resources/01b-category-tree.resources/examples"
+order: 1500

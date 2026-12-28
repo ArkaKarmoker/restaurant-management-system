@@ -1,0 +1,35 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: "{{baseUrl}}/api/foods/?on_sale=true"
+  headers:
+    - key: Accept
+      value: application/json
+  queryParams:
+    - key: on_sale
+      value: "true"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 2,
+          "name": "BBQ Smoked Chicken Pizza",
+          "price": "850.00",
+          "discount_type": "PERCENTAGE",
+          "discount_value": "15.00",
+          "effective_price": "722.50",
+          "is_dish_discount_active": true,
+          "has_active_discount": true,
+          "max_discount_percentage": 15,
+          "discount_badge": "15% OFF"
+        }
+      ]
+order: 1000

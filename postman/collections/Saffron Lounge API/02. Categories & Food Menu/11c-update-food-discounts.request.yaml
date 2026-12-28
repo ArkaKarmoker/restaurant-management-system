@@ -1,0 +1,42 @@
+$kind: http-request
+name: "Update Food & Variation Discounts (PATCH, Admin)"
+description: "Configure hybrid dish-level discount (percentage or fixed with optional schedule) and optional per-variation sale_price overrides (variation override takes priority without double-stacking)."
+url: "{{baseUrl}}/api/foods/{{tempFoodId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "discount_type": "PERCENTAGE",
+      "discount_value": "15.00",
+      "variations_input": [
+        { "name": "Regular (8\")", "price": "590.00", "sale_price": null, "is_default": false, "is_available": true, "display_order": 0 },
+        { "name": "Medium (10\")", "price": "850.00", "sale_price": null, "is_default": true, "is_available": true, "display_order": 1 },
+        { "name": "Large (12\")", "price": "1210.00", "sale_price": "950.00", "is_default": false, "is_available": true, "display_order": 2 }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Hybrid dish discount and variation override applied without stacking", () => {
+        const res = pm.response.json();
+        pm.expect(res.has_active_discount).to.eql(true);
+        pm.expect(res.discount_type).to.eql("PERCENTAGE");
+        const large = res.variations.find((v) => v.name === 'Large (12")');
+        const medium = res.variations.find((v) => v.name === 'Medium (10")');
+        pm.expect(large.effective_price).to.eql("950.00");
+        pm.expect(medium.effective_price).to.eql("722.50");
+      });
+examples: "./.resources/11c-update-food-discounts.resources/examples"
+order: 11750

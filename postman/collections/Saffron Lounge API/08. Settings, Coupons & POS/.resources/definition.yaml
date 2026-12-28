@@ -1,0 +1,4 @@
+$kind: collection
+name: "08. Settings, Coupons & POS"
+description: "Dynamic restaurant tax/VAT/BIN settings, promo coupon engine, and idempotent counter POS order creation."
+order: 8000

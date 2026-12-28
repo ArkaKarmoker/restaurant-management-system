@@ -1,0 +1,30 @@
+$kind: http-request
+name: "Initiate bKash Payment"
+description: "Initialize a bKash Tokenized Checkout session (or sandbox fallback) for an order."
+url: "{{baseUrl}}/api/payments/initiate/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "order_id": "{{tempOrderId}}",
+      "provider": "bkash"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("bKash initiate returns 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test("Includes paymentID", () => pm.expect(data).to.have.property("paymentID"));
+      pm.environment.set("bkashPaymentId", data.paymentID);
+order: 15000

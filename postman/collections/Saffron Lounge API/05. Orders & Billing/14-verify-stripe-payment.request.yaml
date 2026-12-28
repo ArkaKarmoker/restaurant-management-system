@@ -1,0 +1,33 @@
+$kind: http-request
+name: "Verify Stripe Payment"
+description: "Verify and finalize a Stripe PaymentIntent for an order."
+url: "{{baseUrl}}/api/payments/verify/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "order_id": "{{tempOrderId}}",
+      "provider": "stripe",
+      "payment_intent_id": "{{stripePaymentIntentId}}"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Stripe verify returns 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test("Payment verified and Paid", () => {
+        pm.expect(data.verified).to.eql(true);
+        pm.expect(data.payment.payment_status).to.eql("Paid");
+      });
+order: 14000

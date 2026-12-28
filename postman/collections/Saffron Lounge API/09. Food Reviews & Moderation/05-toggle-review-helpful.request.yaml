@@ -1,0 +1,24 @@
+$kind: http-request
+name: "Toggle Helpful Vote on Review"
+description: "Toggle an authenticated user's Helpful upvote on another guest's approved review."
+url: "{{baseUrl}}/api/reviews/{{reviewId}}/helpful/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Helpful toggle returns 200", () => pm.response.to.have.status(200));
+      pm.test("Returns updated helpful_count", () => {
+        const res = pm.response.json();
+        pm.expect(res.helpful_count).to.be.a("number");
+        pm.expect(res.is_helpful).to.be.a("boolean");
+      });
+examples: "./.resources/05-toggle-review-helpful.resources/examples"
+order: 5000

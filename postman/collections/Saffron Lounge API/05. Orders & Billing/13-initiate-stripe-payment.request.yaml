@@ -1,0 +1,33 @@
+$kind: http-request
+name: "Initiate Stripe Payment"
+description: "Initialize a Stripe PaymentIntent (or sandbox fallback) for an order."
+url: "{{baseUrl}}/api/payments/initiate/"
+method: POST
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "order_id": "{{tempOrderId}}",
+      "provider": "stripe"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{tempUserToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Stripe initiate returns 200", () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test("Includes client_secret and payment_intent_id", () => {
+        pm.expect(data).to.have.property("client_secret");
+        pm.expect(data).to.have.property("payment_intent_id");
+      });
+      pm.environment.set("stripePaymentIntentId", data.payment_intent_id);
+order: 13000

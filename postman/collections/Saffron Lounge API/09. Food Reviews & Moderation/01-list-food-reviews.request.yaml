@@ -1,0 +1,22 @@
+$kind: http-request
+name: "List Dish Reviews & Rating Summary"
+description: "Fetch approved reviews, 5-to-1 rating histogram breakdown, average rating, and filter/sort results for a food item."
+url: "{{baseUrl}}/api/foods/{{foodId}}/reviews/?sort=newest"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("List dish reviews returns 200", () => pm.response.to.have.status(200));
+      pm.test("Returns summary and breakdown", () => {
+        const res = pm.response.json();
+        pm.expect(res).to.have.property("average_rating");
+        pm.expect(res).to.have.property("review_count");
+        pm.expect(res.rating_breakdown).to.have.all.keys("1", "2", "3", "4", "5");
+        pm.expect(res.reviews).to.be.an("array");
+      });
+examples: "./.resources/01-list-food-reviews.resources/examples"
+order: 1000

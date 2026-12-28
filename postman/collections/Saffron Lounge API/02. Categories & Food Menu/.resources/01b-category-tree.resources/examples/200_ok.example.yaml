@@ -1,0 +1,18 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: GET
+  url: '{{baseUrl}}/api/categories/tree/'
+  headers:
+  - key: Accept
+    value: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "[\n  {\n    \"id\": 1,\n    \"name\": \"Pizza\",\n    \"slug\": \"pizza\",\n    \"icon\": \"pizza\",\n    \"description\": \"Wood-fired\",\n    \"parent\": null,\n    \"food_count\": 2,\n    \"available_food_count\": 2,\n    \"total_food_count\": 4,\n    \"total_available_food_count\": 4,\n    \"children\": []\n  }\n]"
+order: 1000

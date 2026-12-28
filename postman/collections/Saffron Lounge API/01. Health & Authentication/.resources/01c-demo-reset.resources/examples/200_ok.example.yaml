@@ -1,0 +1,34 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: POST
+  url: "{{baseUrl}}/api/demo/reset/"
+  headers:
+    - key: Accept
+      value: application/json
+    - key: X-Demo-Reset-Token
+      value: "{{demoResetToken}}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "status": "ok",
+        "reset_at": "2026-12-28T18:00:00+00:00",
+        "summary": {
+          "users": 15,
+          "categories": 18,
+          "foods": 34,
+          "addons": 20,
+          "tables": 16,
+          "coupons": 6,
+          "orders": 49,
+          "reviews": 111
+        }
+      }
+order: 1000

@@ -1,0 +1,36 @@
+$kind: http-request
+name: "Update Food Variations (PATCH, Admin)"
+description: "Sync size/portion variations on a menu item (e.g., Regular 8\", Medium 10\", Large 12\") with pricing and default flag."
+url: "{{baseUrl}}/api/foods/{{tempFoodId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "variations_input": [
+        { "name": "Regular (8\")", "price": "590.00", "is_default": false, "is_available": true, "display_order": 0 },
+        { "name": "Medium (10\")", "price": "850.00", "is_default": true, "is_available": true, "display_order": 1 },
+        { "name": "Large (12\")", "price": "1210.00", "is_default": false, "is_available": true, "display_order": 2 }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Variations synced on dish", () => {
+        const res = pm.response.json();
+        pm.expect(res.variations).to.be.an("array").with.lengthOf(3);
+        pm.expect(res.variations.some((v) => v.is_default)).to.eql(true);
+      });
+examples: "./.resources/11b-update-food-variations.resources/examples"
+order: 11500

@@ -1,0 +1,24 @@
+$kind: http-request
+name: "Get Live Exchange Rates (Admin)"
+description: "Fetch Redis-cached live BDT exchange rates from ExchangeRate-API (supports ?refresh=true)."
+url: "{{baseUrl}}/api/settings/exchange-rates/"
+method: GET
+headers:
+  - key: "Accept"
+    value: "application/json"
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", () => pm.response.to.have.status(200));
+      pm.test("Returns BDT-based currency rates map", () => {
+        const data = pm.response.json();
+        pm.expect(data.base_code).to.eql("BDT");
+        pm.expect(data.rates).to.have.property("USD");
+      });
+examples: "./.resources/01b-exchange-rates.resources/examples"
+order: 1500

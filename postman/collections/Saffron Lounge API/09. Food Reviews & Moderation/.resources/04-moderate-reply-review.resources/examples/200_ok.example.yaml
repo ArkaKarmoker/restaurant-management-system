@@ -1,0 +1,23 @@
+$kind: http-example
+name: 200 OK
+request:
+  method: PATCH
+  url: '{{baseUrl}}/api/reviews/101/'
+  headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"is_approved\": true,\n  \"admin_reply\": \"Thank you for dining with Saffron Lounge! Glad you loved the wood-fired crust.\"\n}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+  - key: Content-Type
+    value: application/json
+  body:
+    type: json
+    content: "{\n  \"id\": 101,\n  \"is_approved\": true,\n  \"admin_reply\": \"Thank you for dining with Saffron Lounge! Glad you loved the wood-fired crust.\",\n  \"admin_replied_at\": \"2026-12-28T09:30:00Z\"\n}"
+order: 1000

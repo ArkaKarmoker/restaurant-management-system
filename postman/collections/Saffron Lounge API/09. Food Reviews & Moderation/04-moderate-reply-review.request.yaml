@@ -1,0 +1,33 @@
+$kind: http-request
+name: "Moderate & Reply to Review (Admin)"
+description: "Publish/hide a review and post an official restaurant owner reply."
+url: "{{baseUrl}}/api/reviews/{{reviewId}}/"
+method: PATCH
+headers:
+  - key: "Accept"
+    value: "application/json"
+  - key: "Content-Type"
+    value: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "is_approved": true,
+      "admin_reply": "Thank you for dining with Saffron Lounge! Glad you loved the wood-fired crust."
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Moderation update returns 200", () => pm.response.to.have.status(200));
+      pm.test("Admin reply persisted", () => {
+        const res = pm.response.json();
+        pm.expect(res.admin_reply).to.include("Saffron Lounge");
+        pm.expect(res.admin_replied_at).to.be.a("string");
+      });
+examples: "./.resources/04-moderate-reply-review.resources/examples"
+order: 4000

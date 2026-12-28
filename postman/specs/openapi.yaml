@@ -103,6 +103,10 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: parent
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -251,6 +255,23 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/categories/tree/:
+    get:
+      operationId: categories_tree_retrieve
+      description: Return recursive category hierarchy constructed via DFS and cached
+        in Redis.
+      tags:
+      - categories
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
   /api/change-password/:
     post:
       operationId: change_password_create
@@ -262,11 +283,22 @@ paths:
       responses:
         '200':
           description: No response body
-  /api/customers/:
+  /api/coupons/:
     get:
-      operationId: customers_list
-      description: Admin endpoint to inspect and manage customers and staff accounts.
+      operationId: coupons_list
+      description: Admin CRUD for promotional coupon codes + authenticated validation
+        action.
       parameters:
+      - in: query
+        name: discount_type
+        schema:
+          type: string
+          enum:
+          - FIXED
+          - PERCENTAGE
+        description: |-
+          * `PERCENTAGE` - Percentage
+          * `FIXED` - Fixed Amount
       - in: query
         name: is_active
         schema:
@@ -277,30 +309,6 @@ paths:
         description: Which field to use when ordering the results.
         schema:
           type: string
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
-      - name: page_size
-        required: false
-        in: query
-        description: Number of results to return per page.
-        schema:
-          type: integer
-      - in: query
-        name: role
-        schema:
-          type: string
-          enum:
-          - ADMIN
-          - CUSTOMER
-          - STAFF
-        description: |-
-          * `ADMIN` - Admin
-          * `STAFF` - Staff
-          * `CUSTOMER` - Customer
       - name: search
         required: false
         in: query
@@ -308,7 +316,7 @@ paths:
         schema:
           type: string
       tags:
-      - customers
+      - coupons
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -317,21 +325,52 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedAdminUserUpdateList'
+                type: array
+                items:
+                  $ref: '#/components/schemas/Coupon'
           description: ''
-  /api/customers/{id}/:
+    post:
+      operationId: coupons_create
+      description: Admin CRUD for promotional coupon codes + authenticated validation
+        action.
+      tags:
+      - coupons
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Coupon'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Coupon'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Coupon'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+          description: ''
+  /api/coupons/{id}/:
     get:
-      operationId: customers_retrieve
-      description: Admin endpoint to inspect and manage customers and staff accounts.
+      operationId: coupons_retrieve
+      description: Admin CRUD for promotional coupon codes + authenticated validation
+        action.
       parameters:
       - in: path
         name: id
         schema:
           type: integer
-        description: A unique integer value identifying this user.
+        description: A unique integer value identifying this coupon.
         required: true
       tags:
-      - customers
+      - coupons
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -340,31 +379,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminUserUpdate'
+                $ref: '#/components/schemas/Coupon'
           description: ''
     put:
-      operationId: customers_update
-      description: Admin endpoint to inspect and manage customers and staff accounts.
+      operationId: coupons_update
+      description: Admin CRUD for promotional coupon codes + authenticated validation
+        action.
       parameters:
       - in: path
         name: id
         schema:
           type: integer
-        description: A unique integer value identifying this user.
+        description: A unique integer value identifying this coupon.
         required: true
       tags:
-      - customers
+      - coupons
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AdminUserUpdate'
+              $ref: '#/components/schemas/Coupon'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/AdminUserUpdate'
+              $ref: '#/components/schemas/Coupon'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/AdminUserUpdate'
+              $ref: '#/components/schemas/Coupon'
         required: true
       security:
       - jwtAuth: []
@@ -374,31 +414,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminUserUpdate'
+                $ref: '#/components/schemas/Coupon'
           description: ''
     patch:
-      operationId: customers_partial_update
-      description: Admin endpoint to inspect and manage customers and staff accounts.
+      operationId: coupons_partial_update
+      description: Admin CRUD for promotional coupon codes + authenticated validation
+        action.
       parameters:
       - in: path
         name: id
         schema:
           type: integer
-        description: A unique integer value identifying this user.
+        description: A unique integer value identifying this coupon.
         required: true
       tags:
-      - customers
+      - coupons
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+              $ref: '#/components/schemas/PatchedCoupon'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+              $ref: '#/components/schemas/PatchedCoupon'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+              $ref: '#/components/schemas/PatchedCoupon'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -407,44 +448,46 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminUserUpdate'
+                $ref: '#/components/schemas/Coupon'
           description: ''
     delete:
-      operationId: customers_destroy
-      description: Admin endpoint to inspect and manage customers and staff accounts.
+      operationId: coupons_destroy
+      description: Admin CRUD for promotional coupon codes + authenticated validation
+        action.
       parameters:
       - in: path
         name: id
         schema:
           type: integer
-        description: A unique integer value identifying this user.
+        description: A unique integer value identifying this coupon.
         required: true
       tags:
-      - customers
+      - coupons
       security:
       - jwtAuth: []
       - cookieAuth: []
       responses:
         '204':
           description: No response body
-  /api/customers/bulk-status/:
-    patch:
-      operationId: customers_bulk_status_partial_update
-      description: Atomically activate or disable multiple user accounts while protecting
-        the active admin.
+  /api/coupons/validate/:
+    post:
+      operationId: coupons_validate_create
+      description: Admin CRUD for promotional coupon codes + authenticated validation
+        action.
       tags:
-      - customers
+      - coupons
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+              $ref: '#/components/schemas/Coupon'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+              $ref: '#/components/schemas/Coupon'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+              $ref: '#/components/schemas/Coupon'
+        required: true
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -453,7 +496,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminUserUpdate'
+                $ref: '#/components/schemas/Coupon'
           description: ''
   /api/dashboard/:
     get:
@@ -465,6 +508,204 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          description: No response body
+  /api/demo/reset/:
+    post:
+      operationId: demo_reset_create
+      description: |-
+        Secret-protected maintenance endpoint for scheduled or on-demand demo resets.
+        Requires DEMO_MODE=True and matching `X-Demo-Reset-Token` header.
+      tags:
+      - demo
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/demo/status/:
+    get:
+      operationId: demo_status_retrieve
+      description: Public read-only status for demo mode indicator and reset schedule.
+      tags:
+      - demo
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/food-addons/:
+    get:
+      operationId: food_addons_list
+      description: Public read / Admin CRUD for reusable dish add-ons.
+      parameters:
+      - in: query
+        name: is_available
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - food-addons
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FoodAddOn'
+          description: ''
+    post:
+      operationId: food_addons_create
+      description: Public read / Admin CRUD for reusable dish add-ons.
+      tags:
+      - food-addons
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FoodAddOn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FoodAddOn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FoodAddOn'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodAddOn'
+          description: ''
+  /api/food-addons/{id}/:
+    get:
+      operationId: food_addons_retrieve
+      description: Public read / Admin CRUD for reusable dish add-ons.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food add on.
+        required: true
+      tags:
+      - food-addons
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodAddOn'
+          description: ''
+    put:
+      operationId: food_addons_update
+      description: Public read / Admin CRUD for reusable dish add-ons.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food add on.
+        required: true
+      tags:
+      - food-addons
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FoodAddOn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FoodAddOn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FoodAddOn'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodAddOn'
+          description: ''
+    patch:
+      operationId: food_addons_partial_update
+      description: Public read / Admin CRUD for reusable dish add-ons.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food add on.
+        required: true
+      tags:
+      - food-addons
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFoodAddOn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFoodAddOn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFoodAddOn'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodAddOn'
+          description: ''
+    delete:
+      operationId: food_addons_destroy
+      description: Public read / Admin CRUD for reusable dish add-ons.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food add on.
+        required: true
+      tags:
+      - food-addons
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
           description: No response body
   /api/foods/:
     get:
@@ -494,6 +735,10 @@ paths:
         name: min_price
         schema:
           type: number
+      - in: query
+        name: on_sale
+        schema:
+          type: boolean
       - name: ordering
         required: false
         in: query
@@ -692,6 +937,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FoodItem'
+          description: ''
+  /api/foods/{id}/reviews/:
+    get:
+      operationId: foods_reviews_retrieve
+      description: List approved reviews + rating summary for a dish, or submit a
+        new customer review.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food item.
+        required: true
+      tags:
+      - foods
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodReviewWrite'
+          description: ''
+    post:
+      operationId: foods_reviews_create
+      description: List approved reviews + rating summary for a dish, or submit a
+        new customer review.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food item.
+        required: true
+      tags:
+      - foods
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FoodReviewWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FoodReviewWrite'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FoodReviewWrite'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodReviewWrite'
           description: ''
   /api/foods/bulk-availability/:
     post:
@@ -1024,6 +1330,128 @@ paths:
               schema:
                 $ref: '#/components/schemas/Order'
           description: ''
+  /api/orders/pos/:
+    post:
+      operationId: orders_pos_create
+      description: |-
+        Counter Point-of-Sale (POS) order creation for Admin & Staff.
+        Supports walk-in guests or registered customers, add-ons, discounts, coupons,
+        immediate payment settlement (Cash/Card/MFS/bKash/Stripe), and change calculation.
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Order'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Order'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/payment-methods/:
+    get:
+      operationId: payment_methods_list
+      description: List available payment methods (public) and toggle Active/Inactive
+        (Admin only).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - payment-methods
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentMethodConfig'
+          description: ''
+  /api/payment-methods/{id}/:
+    get:
+      operationId: payment_methods_retrieve
+      description: List available payment methods (public) and toggle Active/Inactive
+        (Admin only).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this payment method config.
+        required: true
+      tags:
+      - payment-methods
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodConfig'
+          description: ''
+    patch:
+      operationId: payment_methods_partial_update
+      description: List available payment methods (public) and toggle Active/Inactive
+        (Admin only).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this payment method config.
+        required: true
+      tags:
+      - payment-methods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPaymentMethodConfig'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPaymentMethodConfig'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPaymentMethodConfig'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodConfig'
+          description: ''
   /api/payments/:
     get:
       operationId: payments_list
@@ -1054,10 +1482,14 @@ paths:
           - Card
           - Cash
           - Mobile Banking
+          - Stripe
+          - bKash
         description: |-
           * `Cash` - Cash
           * `Card` - Card
           * `Mobile Banking` - Mobile Banking
+          * `Stripe` - Stripe
+          * `bKash` - bKash
       - in: query
         name: payment_status
         schema:
@@ -1140,6 +1572,57 @@ paths:
               schema:
                 $ref: '#/components/schemas/Payment'
           description: ''
+  /api/payments/bkash/callback/:
+    get:
+      operationId: payments_bkash_callback_retrieve
+      description: Handle bKash Tokenized Checkout callback and execute payment.
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/payments/initiate/:
+    post:
+      operationId: payments_initiate_create
+      description: Initialize a Stripe PaymentIntent or bKash Checkout session for
+        an order.
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/payments/stripe/webhook/:
+    post:
+      operationId: payments_stripe_webhook_create
+      description: Receive and verify asynchronous Stripe webhook events.
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/payments/verify/:
+    post:
+      operationId: payments_verify_create
+      description: Verify and finalize a Stripe or bKash payment.
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/profile/:
     get:
       operationId: profile_retrieve
@@ -1194,6 +1677,251 @@ paths:
       operationId: reports_sales_retrieve
       tags:
       - reports
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/reviews/:
+    get:
+      operationId: reviews_list
+      description: 'Manage dish reviews: owners can edit/delete theirs; admins can
+        moderate, reply, and delete.'
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - reviews
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFoodReviewList'
+          description: ''
+  /api/reviews/{id}/:
+    get:
+      operationId: reviews_retrieve
+      description: 'Manage dish reviews: owners can edit/delete theirs; admins can
+        moderate, reply, and delete.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food review.
+        required: true
+      tags:
+      - reviews
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodReview'
+          description: ''
+    put:
+      operationId: reviews_update
+      description: 'Manage dish reviews: owners can edit/delete theirs; admins can
+        moderate, reply, and delete.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food review.
+        required: true
+      tags:
+      - reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FoodReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FoodReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FoodReview'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodReview'
+          description: ''
+    patch:
+      operationId: reviews_partial_update
+      description: 'Manage dish reviews: owners can edit/delete theirs; admins can
+        moderate, reply, and delete.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food review.
+        required: true
+      tags:
+      - reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFoodReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFoodReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFoodReview'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodReview'
+          description: ''
+    delete:
+      operationId: reviews_destroy
+      description: 'Manage dish reviews: owners can edit/delete theirs; admins can
+        moderate, reply, and delete.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food review.
+        required: true
+      tags:
+      - reviews
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/reviews/{id}/helpful/:
+    post:
+      operationId: reviews_helpful_create
+      description: Toggle a 'Helpful' upvote on an approved review (prevents self-voting).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this food review.
+        required: true
+      tags:
+      - reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FoodReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FoodReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FoodReview'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodReview'
+          description: ''
+  /api/settings/:
+    get:
+      operationId: settings_retrieve
+      description: Public read / Admin update for dynamic restaurant branding, currency,
+        VAT/BIN, and fees.
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: settings_update
+      description: Public read / Admin update for dynamic restaurant branding, currency,
+        VAT/BIN, and fees.
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: settings_partial_update
+      description: Public read / Admin update for dynamic restaurant branding, currency,
+        VAT/BIN, and fees.
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/settings/exchange-rates/:
+    get:
+      operationId: settings_exchange_rates_retrieve
+      description: Admin endpoint returning Redis-cached live BDT exchange rates from
+        ExchangeRate-API.
+      tags:
+      - settings
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1446,8 +2174,253 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenRefresh'
           description: ''
+  /api/users/:
+    get:
+      operationId: users_list
+      description: Admin endpoint to inspect and manage user accounts (admins, staff,
+        and customers).
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - ADMIN
+          - CUSTOMER
+          - STAFF
+        description: |-
+          * `ADMIN` - Admin
+          * `STAFF` - Staff
+          * `CUSTOMER` - Customer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminUserUpdateList'
+          description: ''
+  /api/users/{id}/:
+    get:
+      operationId: users_retrieve
+      description: Admin endpoint to inspect and manage user accounts (admins, staff,
+        and customers).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserUpdate'
+          description: ''
+    put:
+      operationId: users_update
+      description: Admin endpoint to inspect and manage user accounts (admins, staff,
+        and customers).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserUpdate'
+          description: ''
+    patch:
+      operationId: users_partial_update
+      description: Admin endpoint to inspect and manage user accounts (admins, staff,
+        and customers).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserUpdate'
+          description: ''
+    delete:
+      operationId: users_destroy
+      description: Admin endpoint to inspect and manage user accounts (admins, staff,
+        and customers).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/users/{id}/set-password/:
+    post:
+      operationId: users_set_password_create
+      description: Allow an administrator to reset a user's password and revoke active
+        refresh sessions for other users.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSetPassword'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminSetPassword'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminSetPassword'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSetPassword'
+          description: ''
+  /api/users/bulk-status/:
+    patch:
+      operationId: users_bulk_status_partial_update
+      description: Atomically activate or disable multiple user accounts while protecting
+        the active admin.
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserUpdate'
+          description: ''
 components:
   schemas:
+    AdminSetPassword:
+      type: object
+      properties:
+        new_password:
+          type: string
+          writeOnly: true
+        confirm_password:
+          type: string
+          writeOnly: true
+      required:
+      - new_password
     AdminUserUpdate:
       type: object
       properties:
@@ -1518,6 +2491,16 @@ components:
           type: string
           readOnly: true
           pattern: ^[-a-zA-Z0-9_]+$
+        parent:
+          type: integer
+          nullable: true
+        parent_name:
+          type: string
+          readOnly: true
+        subcategories_count:
+          type: integer
+          readOnly: true
+          default: 0
         icon:
           oneOf:
           - $ref: '#/components/schemas/IconEnum'
@@ -1546,7 +2529,115 @@ components:
       - food_count
       - id
       - name
+      - parent_name
       - slug
+      - subcategories_count
+      - updated_at
+    Coupon:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 32
+        description:
+          type: string
+          maxLength: 160
+        discount_type:
+          $ref: '#/components/schemas/CouponDiscountTypeEnum'
+        discount_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        min_order_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        max_discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        usage_limit:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        used_count:
+          type: integer
+          readOnly: true
+        valid_from:
+          type: string
+          format: date-time
+          nullable: true
+        valid_until:
+          type: string
+          format: date-time
+          nullable: true
+        is_active:
+          type: boolean
+        is_currently_valid:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - discount_value
+      - id
+      - is_currently_valid
+      - updated_at
+      - used_count
+    CouponDiscountTypeEnum:
+      enum:
+      - PERCENTAGE
+      - FIXED
+      type: string
+      description: |-
+        * `PERCENTAGE` - Percentage
+        * `FIXED` - Fixed Amount
+    FoodAddOn:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        is_available:
+          type: boolean
+        food_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - food_count
+      - id
+      - name
       - updated_at
     FoodItem:
       type: object
@@ -1572,15 +2663,97 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        discount_type:
+          $ref: '#/components/schemas/FoodItemDiscountTypeEnum'
+        discount_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          default: '0.00'
+        discount_starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        discount_ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        effective_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        is_dish_discount_active:
+          type: boolean
+          readOnly: true
+        has_active_discount:
+          type: boolean
+          readOnly: true
+        max_discount_percentage:
+          type: integer
+          readOnly: true
+        discount_badge:
+          type: string
+          readOnly: true
         is_available:
           type: boolean
+        stock_quantity:
+          type: integer
+          minimum: 0
+          nullable: true
+        track_stock:
+          type: boolean
+          readOnly: true
+        is_out_of_stock:
+          type: boolean
+          readOnly: true
+        is_low_stock:
+          type: boolean
+          readOnly: true
         is_featured:
           type: boolean
         preparation_time:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           description: Estimated preparation time in minutes
+        average_rating:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        review_count:
+          type: integer
+          readOnly: true
+        addons:
+          type: array
+          items:
+            $ref: '#/components/schemas/FoodAddOn'
+          readOnly: true
+        addon_ids:
+          type: array
+          items:
+            type: integer
+            writeOnly: true
+          writeOnly: true
+        addon_ids_json:
+          type: string
+          writeOnly: true
+        variations:
+          type: array
+          items:
+            $ref: '#/components/schemas/FoodVariation'
+          readOnly: true
+        variations_input:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          writeOnly: true
+        variations_json:
+          type: string
+          writeOnly: true
         created_at:
           type: string
           format: date-time
@@ -1590,9 +2763,184 @@ components:
           format: date-time
           readOnly: true
       required:
+      - addons
+      - average_rating
       - category
       - category_name
       - created_at
+      - discount_badge
+      - effective_price
+      - has_active_discount
+      - id
+      - is_dish_discount_active
+      - is_low_stock
+      - is_out_of_stock
+      - max_discount_percentage
+      - name
+      - price
+      - review_count
+      - track_stock
+      - updated_at
+      - variations
+    FoodItemDiscountTypeEnum:
+      enum:
+      - NONE
+      - PERCENTAGE
+      - FIXED
+      type: string
+      description: |-
+        * `NONE` - No Discount
+        * `PERCENTAGE` - Percentage (%)
+        * `FIXED` - Fixed Amount
+    FoodReview:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        food_item:
+          type: integer
+          readOnly: true
+        food_name:
+          type: string
+          readOnly: true
+        food_image:
+          type: string
+          nullable: true
+          readOnly: true
+        user:
+          type: integer
+          readOnly: true
+        user_name:
+          type: string
+          readOnly: true
+        user_username:
+          type: string
+          readOnly: true
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        title:
+          type: string
+          maxLength: 120
+        comment:
+          type: string
+        is_verified_purchase:
+          type: boolean
+          readOnly: true
+        is_approved:
+          type: boolean
+        admin_reply:
+          type: string
+        admin_replied_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        helpful_count:
+          type: integer
+          readOnly: true
+        is_helpful:
+          type: boolean
+          readOnly: true
+        is_owner:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - admin_replied_at
+      - created_at
+      - food_image
+      - food_item
+      - food_name
+      - helpful_count
+      - id
+      - is_helpful
+      - is_owner
+      - is_verified_purchase
+      - rating
+      - updated_at
+      - user
+      - user_name
+      - user_username
+    FoodReviewWrite:
+      type: object
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        title:
+          type: string
+          default: ''
+          maxLength: 120
+        comment:
+          type: string
+          maxLength: 2000
+      required:
+      - comment
+      - rating
+    FoodVariation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        sale_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          description: Optional discounted price override for this variation (takes
+            priority over dish discount).
+        effective_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        has_discount:
+          type: boolean
+          readOnly: true
+        discount_percentage:
+          type: integer
+          readOnly: true
+        is_default:
+          type: boolean
+        is_available:
+          type: boolean
+        display_order:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - discount_percentage
+      - effective_price
+      - has_discount
       - id
       - name
       - price
@@ -1643,6 +2991,20 @@ components:
       required:
       - password
       - username
+    MethodEnum:
+      enum:
+      - Cash
+      - Card
+      - Mobile Banking
+      - Stripe
+      - bKash
+      type: string
+      description: |-
+        * `Cash` - Cash
+        * `Card` - Card
+        * `Mobile Banking` - Mobile Banking
+        * `Stripe` - Stripe
+        * `bKash` - bKash
     Order:
       type: object
       properties:
@@ -1684,6 +3046,43 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           readOnly: true
+        item_discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        coupon:
+          type: integer
+          readOnly: true
+          nullable: true
+        coupon_code:
+          type: string
+          readOnly: true
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        vat_percentage_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        vat_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        service_charge_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        delivery_fee_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
         total_amount:
           type: string
           format: decimal
@@ -1711,21 +3110,29 @@ components:
           format: date-time
           readOnly: true
       required:
+      - coupon
+      - coupon_code
       - created_at
       - customer
       - customer_email
       - customer_name
       - customer_phone
       - customer_username
+      - delivery_fee_amount
+      - discount_amount
       - id
+      - item_discount_total
       - items
       - order_number
       - payment
+      - service_charge_amount
       - status
       - subtotal
       - table_number
       - total_amount
       - updated_at
+      - vat_amount
+      - vat_percentage_snapshot
     OrderItem:
       type: object
       properties:
@@ -1741,19 +3148,41 @@ components:
         food_image:
           type: string
           readOnly: true
+        variation_name:
+          type: string
+          maxLength: 80
+        variation_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
         quantity:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 1
+          format: int64
+        original_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
         unit_price:
           type: string
           format: decimal
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        item_discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        discount_label:
+          type: string
+          maxLength: 40
         subtotal:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           readOnly: true
+        addons_snapshot: {}
       required:
       - food_image
       - food_name
@@ -1856,6 +3285,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FoodItem'
+    PaginatedFoodReviewList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FoodReview'
     PaginatedOrderList:
       type: object
       required:
@@ -1985,6 +3437,16 @@ components:
           type: string
           readOnly: true
           pattern: ^[-a-zA-Z0-9_]+$
+        parent:
+          type: integer
+          nullable: true
+        parent_name:
+          type: string
+          readOnly: true
+        subcategories_count:
+          type: integer
+          readOnly: true
+          default: 0
         icon:
           oneOf:
           - $ref: '#/components/schemas/IconEnum'
@@ -1996,6 +3458,90 @@ components:
           readOnly: true
           default: 0
         available_food_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedCoupon:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 32
+        description:
+          type: string
+          maxLength: 160
+        discount_type:
+          $ref: '#/components/schemas/CouponDiscountTypeEnum'
+        discount_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        min_order_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        max_discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        usage_limit:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        used_count:
+          type: integer
+          readOnly: true
+        valid_from:
+          type: string
+          format: date-time
+          nullable: true
+        valid_until:
+          type: string
+          format: date-time
+          nullable: true
+        is_active:
+          type: boolean
+        is_currently_valid:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedFoodAddOn:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        is_available:
+          type: boolean
+        food_count:
           type: integer
           readOnly: true
           default: 0
@@ -2031,15 +3577,160 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        discount_type:
+          $ref: '#/components/schemas/FoodItemDiscountTypeEnum'
+        discount_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          default: '0.00'
+        discount_starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        discount_ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        effective_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        is_dish_discount_active:
+          type: boolean
+          readOnly: true
+        has_active_discount:
+          type: boolean
+          readOnly: true
+        max_discount_percentage:
+          type: integer
+          readOnly: true
+        discount_badge:
+          type: string
+          readOnly: true
         is_available:
           type: boolean
+        stock_quantity:
+          type: integer
+          minimum: 0
+          nullable: true
+        track_stock:
+          type: boolean
+          readOnly: true
+        is_out_of_stock:
+          type: boolean
+          readOnly: true
+        is_low_stock:
+          type: boolean
+          readOnly: true
         is_featured:
           type: boolean
         preparation_time:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           description: Estimated preparation time in minutes
+        average_rating:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        review_count:
+          type: integer
+          readOnly: true
+        addons:
+          type: array
+          items:
+            $ref: '#/components/schemas/FoodAddOn'
+          readOnly: true
+        addon_ids:
+          type: array
+          items:
+            type: integer
+            writeOnly: true
+          writeOnly: true
+        addon_ids_json:
+          type: string
+          writeOnly: true
+        variations:
+          type: array
+          items:
+            $ref: '#/components/schemas/FoodVariation'
+          readOnly: true
+        variations_input:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          writeOnly: true
+        variations_json:
+          type: string
+          writeOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedFoodReview:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        food_item:
+          type: integer
+          readOnly: true
+        food_name:
+          type: string
+          readOnly: true
+        food_image:
+          type: string
+          nullable: true
+          readOnly: true
+        user:
+          type: integer
+          readOnly: true
+        user_name:
+          type: string
+          readOnly: true
+        user_username:
+          type: string
+          readOnly: true
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        title:
+          type: string
+          maxLength: 120
+        comment:
+          type: string
+        is_verified_purchase:
+          type: boolean
+          readOnly: true
+        is_approved:
+          type: boolean
+        admin_reply:
+          type: string
+        admin_replied_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        helpful_count:
+          type: integer
+          readOnly: true
+        is_helpful:
+          type: boolean
+          readOnly: true
+        is_owner:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -2085,6 +3776,43 @@ components:
         delivery_address:
           type: string
         subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        item_discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        coupon:
+          type: integer
+          readOnly: true
+          nullable: true
+        coupon_code:
+          type: string
+          readOnly: true
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        vat_percentage_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        vat_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        service_charge_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        delivery_fee_amount:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
@@ -2151,6 +3879,12 @@ components:
         transaction_reference:
           type: string
           maxLength: 80
+        gateway_provider:
+          type: string
+          readOnly: true
+        gateway_payment_id:
+          type: string
+          readOnly: true
         paid_at:
           type: string
           format: date-time
@@ -2159,6 +3893,28 @@ components:
         created_at:
           type: string
           format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedPaymentMethodConfig:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+        display_order:
+          type: integer
           readOnly: true
         updated_at:
           type: string
@@ -2175,8 +3931,9 @@ components:
           maxLength: 20
         seating_capacity:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 1
+          format: int64
         status:
           $ref: '#/components/schemas/RestaurantTableStatusEnum'
         location:
@@ -2226,6 +3983,12 @@ components:
         transaction_reference:
           type: string
           maxLength: 80
+        gateway_provider:
+          type: string
+          readOnly: true
+        gateway_payment_id:
+          type: string
+          readOnly: true
         paid_at:
           type: string
           format: date-time
@@ -2245,22 +4008,56 @@ components:
       - created_at
       - customer_name
       - customer_username
+      - gateway_payment_id
+      - gateway_provider
       - id
       - order
       - order_number
       - order_status
       - paid_at
       - updated_at
+    PaymentMethodConfig:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+        display_order:
+          type: integer
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - display_order
+      - id
+      - label
+      - method
+      - updated_at
     PaymentMethodEnum:
       enum:
       - Cash
       - Card
       - Mobile Banking
+      - Stripe
+      - bKash
       type: string
       description: |-
         * `Cash` - Cash
         * `Card` - Card
         * `Mobile Banking` - Mobile Banking
+        * `Stripe` - Stripe
+        * `bKash` - bKash
     PaymentStatusEnum:
       enum:
       - Pending
@@ -2318,8 +4115,9 @@ components:
           maxLength: 20
         seating_capacity:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 1
+          format: int64
         status:
           $ref: '#/components/schemas/RestaurantTableStatusEnum'
         location:

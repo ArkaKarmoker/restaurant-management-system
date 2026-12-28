@@ -82,6 +82,31 @@ else:
         }
     }
 
+REDIS_URL = config("REDIS_URL", default="")
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": REDIS_URL,
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+                "IGNORE_EXCEPTIONS": True,
+                "SOCKET_CONNECT_TIMEOUT": 2,
+                "SOCKET_TIMEOUT": 2,
+            },
+            "KEY_PREFIX": "saffron_rms",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "saffron-lounge-local-cache",
+        }
+    }
+
+API_THROTTLING_ENABLED = config("API_THROTTLING_ENABLED", default=True, cast=bool)
+
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -116,6 +141,19 @@ CSRF_TRUSTED_ORIGINS = config(
     default="http://localhost:5173,http://127.0.0.1:5173",
     cast=Csv(),
 )
+# Respect Render / reverse-proxy HTTPS headers so media & callback URLs use https://
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "DENY"
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -132,6 +170,18 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PAGINATION_CLASS": "config.pagination.OptionalPageNumberPagination",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_THROTTLE_CLASSES": (
+        "config.throttling.ConfigurableAnonRateThrottle",
+        "config.throttling.ConfigurableUserRateThrottle",
+        "config.throttling.ConfigurableScopedRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": config("THROTTLE_RATE_ANON", default="300/min"),
+        "user": config("THROTTLE_RATE_USER", default="600/min"),
+        "auth_login": config("THROTTLE_RATE_LOGIN", default="15/min"),
+        "auth_register": config("THROTTLE_RATE_REGISTER", default="10/min"),
+        "order_checkout": config("THROTTLE_RATE_CHECKOUT", default="60/min"),
+    },
     "COERCE_DECIMAL_TO_STRING": True,
 }
 
@@ -150,3 +200,26 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+# Payment Gateways (Stripe & bKash)
+FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")
+BACKEND_URL = config("BACKEND_URL", default="http://127.0.0.1:8000")
+PAYMENT_SANDBOX_FALLBACK = config("PAYMENT_SANDBOX_FALLBACK", default=True, cast=bool)
+
+STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
+STRIPE_PUBLISHABLE_KEY = config("STRIPE_PUBLISHABLE_KEY", default="")
+STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
+
+BKASH_BASE_URL = config(
+    "BKASH_BASE_URL",
+    default="https://tokenized.sandbox.bka.sh/v1.2.0-beta",
+)
+BKASH_APP_KEY = config("BKASH_APP_KEY", default="")
+BKASH_APP_SECRET = config("BKASH_APP_SECRET", default="")
+BKASH_USERNAME = config("BKASH_USERNAME", default="")
+BKASH_PASSWORD = config("BKASH_PASSWORD", default="")
+
+# Public Demo Mode Protection & Scheduled Self-Healing Reset (False by default)
+DEMO_MODE = config("DEMO_MODE", default=False, cast=bool)
+DEMO_RESET_TOKEN = config("DEMO_RESET_TOKEN", default="")
+DEMO_RESET_INTERVAL_HOURS = config("DEMO_RESET_INTERVAL_HOURS", default=6, cast=int)

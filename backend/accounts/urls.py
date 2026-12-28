@@ -4,15 +4,15 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
     ChangePasswordAPIView,
-    CustomerManagementViewSet,
     LoginAPIView,
     LogoutAPIView,
     ProfileAPIView,
     RegisterAPIView,
+    UserManagementViewSet,
 )
 
 router = DefaultRouter()
-router.register(r"customers", CustomerManagementViewSet, basename="customer")
+router.register(r"users", UserManagementViewSet, basename="user")
 
 urlpatterns = [
     path("register/", RegisterAPIView.as_view(), name="auth-register"),

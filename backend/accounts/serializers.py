@@ -150,6 +150,35 @@ class ChangePasswordSerializer(serializers.Serializer):
         return value
 
 
+class AdminSetPasswordSerializer(serializers.Serializer):
+    new_password = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={"input_type": "password"},
+    )
+    confirm_password = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        style={"input_type": "password"},
+    )
+
+    def validate_new_password(self, value: str) -> str:
+        target_user = self.context.get("target_user")
+        validate_password(value, user=target_user)
+        return value
+
+    def validate(self, attrs):
+        if "confirm_password" in self.initial_data:
+            confirm_password = attrs.get("confirm_password", "")
+            if attrs["new_password"] != confirm_password:
+                raise serializers.ValidationError(
+                    {"confirm_password": "Passwords do not match."}
+                )
+        attrs.pop("confirm_password", None)
+        return attrs
+
+
 class BulkUserStatusSerializer(serializers.Serializer):
     MAX_ITEMS = 200
 

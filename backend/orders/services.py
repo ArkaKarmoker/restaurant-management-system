@@ -6,10 +6,12 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from menu.models import FoodItem
+from config.cache_utils import bump_menu_cache
+from menu.models import FoodAddOn, FoodItem, FoodVariation
 from tables.models import RestaurantTable
 
-from .models import Cart, Order, OrderItem, Payment
+from .models import Cart, Coupon, Order, OrderItem, Payment, PaymentMethodConfig, RestaurantSettings
+from .serializers import resolve_variation_for_food
 
 
 @transaction.atomic
@@ -23,6 +25,11 @@ def create_order_for_user(
     pay_now: bool = False,
     notes: str = "",
     delivery_address: str = "",
+    discount_percent: Decimal = Decimal("0.00"),
+    coupon_code: str = "",
+    is_pos: bool = False,
+    complete_immediately: bool = False,
+    cash_received: Optional[Decimal] = None,
 ) -> Order:
     """
     Atomically validates availability and quantities, snapshots food names and unit prices
@@ -31,15 +38,43 @@ def create_order_for_user(
     the user's cart when ordering from cart.
     """
     cart = None
-    normalized_items: list[tuple[FoodItem, int]] = []
+    # Each entry: (
+    #   food_obj, qty, unit_price, original_unit_price, item_discount_amount,
+    #   discount_label, addons_snapshot, variation_name, variation_price
+    # )
+    normalized_items: list[
+        tuple[
+            FoodItem,
+            int,
+            Decimal,
+            Decimal,
+            Decimal,
+            str,
+            list[dict],
+            str,
+            Optional[Decimal],
+        ]
+    ] = []
 
     if explicit_items is not None:
         raw_list = list(explicit_items)
         if not raw_list:
             raise ValidationError({"items": "Order must contain at least one item."})
 
-        aggregated: dict[int, int] = {}
-        food_lookup: dict[int, FoodItem] = {}
+        aggregated: dict[
+            tuple[int, Optional[int], str],
+            tuple[
+                FoodItem,
+                int,
+                Decimal,
+                Decimal,
+                Decimal,
+                str,
+                list[dict],
+                str,
+                Optional[Decimal],
+            ],
+        ] = {}
         for entry in raw_list:
             food_obj = entry["food_item"]
             if isinstance(food_obj, int):
@@ -58,14 +93,82 @@ def create_order_for_user(
                     {"items": f"'{food_obj.name}' is currently unavailable and cannot be ordered."}
                 )
 
-            aggregated[food_obj.pk] = aggregated.get(food_obj.pk, 0) + qty
-            food_lookup[food_obj.pk] = food_obj
+            variation_obj: Optional[FoodVariation] = resolve_variation_for_food(
+                food_obj,
+                entry.get("variation_id"),
+            )
+            orig_base, eff_base, saved_base, discount_label = food_obj.get_effective_pricing(
+                variation=variation_obj
+            )
+            var_name = variation_obj.name if variation_obj is not None else ""
+            var_price = eff_base if variation_obj is not None else None
 
-        for food_id, qty in aggregated.items():
-            normalized_items.append((food_lookup[food_id], qty))
+            addon_ids = sorted(set(entry.get("addon_ids") or []))
+            addons_snapshot: list[dict] = []
+            addons_total = Decimal("0.00")
+            if addon_ids:
+                addons = list(
+                    food_obj.addons.filter(
+                        id__in=addon_ids,
+                        is_available=True,
+                    ).order_by("id")
+                )
+                if len(addons) != len(addon_ids):
+                    raise ValidationError(
+                        {"items": f"One or more add-ons for '{food_obj.name}' are unavailable."}
+                    )
+                for a in addons:
+                    addons_total += a.price
+                    addons_snapshot.append(
+                        {"id": a.id, "name": a.name, "price": f"{a.price:.2f}"}
+                    )
+
+            original_unit_price = (orig_base + addons_total).quantize(Decimal("0.01"))
+            unit_price = (eff_base + addons_total).quantize(Decimal("0.01"))
+            sig = ",".join(str(aid) for aid in addon_ids)
+            key = (food_obj.pk, variation_obj.pk if variation_obj else None, sig)
+            if key in aggregated:
+                (
+                    prev_food,
+                    prev_qty,
+                    prev_price,
+                    prev_orig,
+                    prev_disc,
+                    prev_label,
+                    prev_snap,
+                    prev_vname,
+                    prev_vprice,
+                ) = aggregated[key]
+                aggregated[key] = (
+                    prev_food,
+                    prev_qty + qty,
+                    prev_price,
+                    prev_orig,
+                    prev_disc,
+                    prev_label,
+                    prev_snap,
+                    prev_vname,
+                    prev_vprice,
+                )
+            else:
+                aggregated[key] = (
+                    food_obj,
+                    qty,
+                    unit_price,
+                    original_unit_price,
+                    saved_base,
+                    discount_label,
+                    addons_snapshot,
+                    var_name,
+                    var_price,
+                )
+
+        normalized_items = list(aggregated.values())
     else:
         cart, _ = Cart.objects.get_or_create(user=user)
-        cart_items = list(cart.items.select_related("food_item").all())
+        cart_items = list(
+            cart.items.select_related("food_item", "variation").prefetch_related("addons").all()
+        )
         if not cart_items:
             raise ValidationError({"detail": "Cannot place an order with an empty cart."})
 
@@ -77,7 +180,87 @@ def create_order_for_user(
                 raise ValidationError(
                     {"items": f"'{food_obj.name}' is currently unavailable. Please remove it from your cart."}
                 )
-            normalized_items.append((food_obj, cart_item.quantity))
+
+            variation_obj = cart_item.variation
+            if cart_item.variation_id:
+                if variation_obj is None or not variation_obj.is_available:
+                    raise ValidationError(
+                        {
+                            "items": (
+                                f"Selected size for '{food_obj.name}' is no longer available. "
+                                "Please update your cart."
+                            )
+                        }
+                    )
+            else:
+                variation_obj = resolve_variation_for_food(food_obj, None)
+
+            orig_base, eff_base, saved_base, discount_label = food_obj.get_effective_pricing(
+                variation=variation_obj
+            )
+            var_name = variation_obj.name if variation_obj is not None else ""
+            var_price = eff_base if variation_obj is not None else None
+
+            addons_snapshot = []
+            addons_total = Decimal("0.00")
+            for addon in cart_item.addons.all().order_by("id"):
+                if not addon.is_available:
+                    raise ValidationError(
+                        {"items": f"Add-on '{addon.name}' for '{food_obj.name}' is no longer available."}
+                    )
+                addons_total += addon.price
+                addons_snapshot.append(
+                    {"id": addon.id, "name": addon.name, "price": f"{addon.price:.2f}"}
+                )
+
+            original_unit_price = (orig_base + addons_total).quantize(Decimal("0.01"))
+            unit_price = (eff_base + addons_total).quantize(Decimal("0.01"))
+            normalized_items.append(
+                (
+                    food_obj,
+                    cart_item.quantity,
+                    unit_price,
+                    original_unit_price,
+                    saved_base,
+                    discount_label,
+                    addons_snapshot,
+                    var_name,
+                    var_price,
+                )
+            )
+
+    # Lock all referenced FoodItem rows in deterministic PK order to prevent deadlocks
+    # and enforce atomic fixed-stock checks across duplicate lines (same dish with different add-ons/sizes).
+    qty_by_food_id: dict[int, int] = {}
+    foods_by_id: dict[int, FoodItem] = {}
+    for food_obj, qty, *_ in normalized_items:
+        qty_by_food_id[food_obj.pk] = qty_by_food_id.get(food_obj.pk, 0) + qty
+
+    locked_foods = list(
+        FoodItem.objects.select_for_update()
+        .filter(pk__in=sorted(qty_by_food_id.keys()))
+        .order_by("pk")
+    )
+    for locked_food in locked_foods:
+        foods_by_id[locked_food.pk] = locked_food
+        total_req_qty = qty_by_food_id[locked_food.pk]
+        if not locked_food.is_available:
+            raise ValidationError(
+                {"items": f"'{locked_food.name}' is currently unavailable."}
+            )
+        if locked_food.stock_quantity is not None:
+            if locked_food.stock_quantity <= 0:
+                raise ValidationError(
+                    {"items": f"'{locked_food.name}' is currently out of stock."}
+                )
+            if locked_food.stock_quantity < total_req_qty:
+                raise ValidationError(
+                    {
+                        "items": (
+                            f"Only {locked_food.stock_quantity} left in stock for '{locked_food.name}'."
+                        )
+                    }
+                )
 
     if table is not None:
         locked_table = RestaurantTable.objects.select_for_update().get(pk=table.pk)
@@ -88,10 +271,79 @@ def create_order_for_user(
     if order_type != Order.OrderType.DINE_IN:
         table = None
 
+    if not PaymentMethodConfig.is_method_active(payment_method):
+        raise ValidationError(
+            {"payment_method": f"Payment method '{payment_method}' is currently unavailable."}
+        )
+
     subtotal = sum(
-        (food.price * qty for food, qty in normalized_items),
+        (unit_price * qty for _, qty, unit_price, *_ in normalized_items),
         Decimal("0.00"),
     ).quantize(Decimal("0.01"))
+
+    safe_discount_pct = Decimal(discount_percent or Decimal("0.00"))
+    if safe_discount_pct < Decimal("0.00") or safe_discount_pct > Decimal("50.00"):
+        raise ValidationError({"discount_percent": "Discount must be between 0% and 50%."})
+    pos_discount = (subtotal * safe_discount_pct / Decimal("100")).quantize(Decimal("0.01"))
+
+    applied_coupon: Optional[Coupon] = None
+    applied_coupon_code = ""
+    coupon_discount = Decimal("0.00")
+    cleaned_code = (coupon_code or "").strip().upper()
+    if cleaned_code:
+        applied_coupon = (
+            Coupon.objects.select_for_update().filter(code=cleaned_code).first()
+        )
+        if applied_coupon is None:
+            raise ValidationError({"coupon_code": f"Invalid promo code '{cleaned_code}'."})
+        coupon_err = applied_coupon.get_validation_error(subtotal)
+        if coupon_err:
+            raise ValidationError({"coupon_code": coupon_err})
+        coupon_discount = applied_coupon.calculate_discount(subtotal)
+        applied_coupon_code = applied_coupon.code
+
+    discount_amount = min(subtotal, (pos_discount + coupon_discount).quantize(Decimal("0.01")))
+    taxable_base = max(Decimal("0.00"), (subtotal - discount_amount).quantize(Decimal("0.01")))
+
+    cfg = RestaurantSettings.load()
+    service_charge_amount = (
+        (taxable_base * cfg.service_charge_percentage / Decimal("100")).quantize(Decimal("0.01"))
+        if order_type == Order.OrderType.DINE_IN
+        else Decimal("0.00")
+    )
+    vat_amount = (
+        (taxable_base + service_charge_amount) * cfg.vat_percentage / Decimal("100")
+    ).quantize(Decimal("0.01"))
+
+    if order_type == Order.OrderType.DELIVERY:
+        if (
+            cfg.free_delivery_threshold is not None
+            and taxable_base >= cfg.free_delivery_threshold
+        ):
+            delivery_fee_amount = Decimal("0.00")
+        else:
+            delivery_fee_amount = Decimal(cfg.delivery_fee).quantize(Decimal("0.01"))
+    else:
+        delivery_fee_amount = Decimal("0.00")
+
+    total_amount = (
+        taxable_base + service_charge_amount + vat_amount + delivery_fee_amount
+    ).quantize(Decimal("0.01"))
+
+    if is_pos and pay_now and payment_method == Payment.PaymentMethod.CASH and cash_received is not None:
+        if Decimal(cash_received) < total_amount:
+            raise ValidationError(
+                {"cash_received": "Cash received cannot be less than the total payable amount."}
+            )
+
+    if is_pos:
+        initial_status = (
+            Order.OrderStatus.COMPLETED
+            if (complete_immediately and pay_now)
+            else Order.OrderStatus.CONFIRMED
+        )
+    else:
+        initial_status = Order.OrderStatus.PENDING
 
     order = Order.objects.create(
         customer=user,
@@ -100,9 +352,31 @@ def create_order_for_user(
         notes=notes,
         delivery_address=delivery_address,
         subtotal=subtotal,
-        total_amount=subtotal,
-        status=Order.OrderStatus.PENDING,
+        coupon=applied_coupon,
+        coupon_code=applied_coupon_code,
+        discount_amount=discount_amount,
+        vat_percentage_snapshot=cfg.vat_percentage,
+        vat_amount=vat_amount,
+        service_charge_amount=service_charge_amount,
+        delivery_fee_amount=delivery_fee_amount,
+        total_amount=total_amount,
+        status=initial_status,
     )
+
+    # Atomically deduct stock for stock-tracked items
+    any_stock_changed = False
+    for food_pk, req_qty in qty_by_food_id.items():
+        locked_food = foods_by_id[food_pk]
+        if locked_food.stock_quantity is not None:
+            locked_food.stock_quantity = max(0, locked_food.stock_quantity - req_qty)
+            locked_food.save(update_fields=["stock_quantity", "updated_at"])
+            any_stock_changed = True
+    if any_stock_changed:
+        bump_menu_cache()
+
+    if applied_coupon is not None:
+        applied_coupon.used_count += 1
+        applied_coupon.save(update_fields=["used_count", "updated_at"])
 
     OrderItem.objects.bulk_create(
         [
@@ -110,28 +384,49 @@ def create_order_for_user(
                 order=order,
                 food_item=food,
                 food_name=food.name,
+                variation_name=var_name,
+                variation_price=var_price,
                 quantity=qty,
-                unit_price=food.price,
+                original_unit_price=orig_unit,
+                unit_price=unit_price,
+                item_discount_amount=item_disc,
+                discount_label=disc_label,
+                addons_snapshot=addons_snapshot,
+                stock_deducted=(foods_by_id[food.pk].stock_quantity is not None),
             )
-            for food, qty in normalized_items
+            for (
+                food,
+                qty,
+                unit_price,
+                orig_unit,
+                item_disc,
+                disc_label,
+                addons_snapshot,
+                var_name,
+                var_price,
+            ) in normalized_items
         ]
     )
 
-    is_instant_paid = bool(
-        pay_now and payment_method in (Payment.PaymentMethod.CARD, Payment.PaymentMethod.MOBILE_BANKING)
-    )
+    if is_pos:
+        is_instant_paid = bool(pay_now)
+        tx_ref = f"POS-{uuid.uuid4().hex[:10].upper()}" if is_instant_paid else ""
+    else:
+        is_instant_paid = bool(
+            pay_now and payment_method in (Payment.PaymentMethod.CARD, Payment.PaymentMethod.MOBILE_BANKING)
+        )
+        tx_ref = f"SIM-{uuid.uuid4().hex[:10].upper()}" if is_instant_paid else ""
+
     Payment.objects.create(
         order=order,
         payment_method=payment_method,
         payment_status=Payment.PaymentStatus.PAID if is_instant_paid else Payment.PaymentStatus.PENDING,
-        amount=subtotal,
-        transaction_reference=(
-            f"SIM-{uuid.uuid4().hex[:10].upper()}" if is_instant_paid else ""
-        ),
+        amount=total_amount,
+        transaction_reference=tx_ref,
         paid_at=timezone.now() if is_instant_paid else None,
     )
 
-    if table is not None:
+    if table is not None and initial_status != Order.OrderStatus.COMPLETED:
         table.status = RestaurantTable.TableStatus.OCCUPIED
         table.save(update_fields=["status", "updated_at"])
 
@@ -160,8 +455,35 @@ def transition_order_status(*, order: Order, new_status: str) -> Order:
     if order.status == Order.OrderStatus.COMPLETED and new_status == Order.OrderStatus.CANCELLED:
         raise ValidationError({"status": "A completed order cannot be cancelled."})
 
+    previous_status = order.status
     order.status = new_status
     order.save(update_fields=["status", "updated_at"])
+
+    if new_status == Order.OrderStatus.CANCELLED and previous_status != Order.OrderStatus.CANCELLED:
+        deducted_items = list(
+            order.items.filter(stock_deducted=True, food_item_id__isnull=False).order_by("food_item_id")
+        )
+        if deducted_items:
+            restore_map: dict[int, int] = {}
+            for item in deducted_items:
+                restore_map[item.food_item_id] = restore_map.get(item.food_item_id, 0) + item.quantity
+            locked_foods = list(
+                FoodItem.objects.select_for_update()
+                .filter(pk__in=sorted(restore_map.keys()))
+                .order_by("pk")
+            )
+            for locked_food in locked_foods:
+                if locked_food.stock_quantity is not None:
+                    locked_food.stock_quantity += restore_map[locked_food.pk]
+                    locked_food.save(update_fields=["stock_quantity", "updated_at"])
+            order.items.filter(id__in=[i.id for i in deducted_items]).update(stock_deducted=False)
+            bump_menu_cache()
+
+        if order.coupon_id:
+            locked_coupon = Coupon.objects.select_for_update().filter(pk=order.coupon_id).first()
+            if locked_coupon and locked_coupon.used_count > 0:
+                locked_coupon.used_count -= 1
+                locked_coupon.save(update_fields=["used_count", "updated_at"])
 
     payment = getattr(order, "payment", None)
     if payment is not None:

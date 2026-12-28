@@ -1,6 +1,7 @@
 import * as React from "react";
 import clsx from "clsx";
 import { BarChart3 } from "lucide-react";
+import { convertCurrency, getActiveCurrencySymbol } from "../../utils/format";
 
 export const CHART_AXIS_TICK_STYLE = {
   fontSize: 11,
@@ -31,16 +32,18 @@ export const CHART_TOOLTIP_WRAPPER_STYLE: React.CSSProperties = {
 };
 
 /**
- * Formats numeric currency axis ticks compactly (`$0`, `$15`, `$1.2k`) without
- * trailing `.00` clutter while preserving cents on sub-dollar scales.
+ * Formats numeric currency axis ticks compactly (`$0`, `$15`, `$1.2k`, `৳1.2k`)
+ * using the active display currency and conversion rate.
  */
 export function formatCurrencyAxisTick(value: number): string {
-  if (!Number.isFinite(value)) return "$0";
-  if (Math.abs(value) >= 1000) {
-    const k = value / 1000;
-    return `$${Number.isInteger(k) ? k : k.toFixed(1)}k`;
+  const sym = getActiveCurrencySymbol();
+  if (!Number.isFinite(value)) return `${sym}0`;
+  const converted = convertCurrency(value);
+  if (Math.abs(converted) >= 1000) {
+    const k = converted / 1000;
+    return `${sym}${Number.isInteger(k) ? k : k.toFixed(1)}k`;
   }
-  return Number.isInteger(value) ? `$${value}` : `$${value.toFixed(2)}`;
+  return Number.isInteger(converted) ? `${sym}${converted}` : `${sym}${converted.toFixed(2)}`;
 }
 
 export interface ChartTooltipMetaRow {

@@ -48,10 +48,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
               </Link>
             ) : user.role === "STAFF" ? (
               <Link
-                to="/admin/orders"
+                to="/admin/pos"
                 className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
               >
-                Go to Staff Order Queue
+                Go to Staff POS Terminal
               </Link>
             ) : (
               <Link

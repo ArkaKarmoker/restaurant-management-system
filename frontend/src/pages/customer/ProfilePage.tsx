@@ -1,17 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { KeyRound, Save, User as UserIcon } from "lucide-react";
+import { KeyRound, Save, ShieldCheck, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 import { extractApiError } from "../../api/client";
 import { authApi } from "../../api/services";
 import { RoleBadge } from "../../components/StatusBadge";
 import { Breadcrumb } from "../../components/ui/Breadcrumb";
 import { FormField, Input, Textarea } from "../../components/ui/FormControls";
+import { InlineDivider } from "../../components/ui/InlineDivider";
 import { PasswordInput } from "../../components/ui/PasswordInput";
 import { useAuth } from "../../context/AuthContext";
+import { useRestaurantSettings } from "../../hooks/useRestaurantSettings";
 import { formatCurrency, formatDate } from "../../utils/format";
+
+const PROTECTED_DEMO_USERNAMES = new Set(["admin", "staff", "liam", "customer"]);
 
 export const ProfilePage: React.FC = () => {
   const { user, refreshProfile } = useAuth();
+  const { settings } = useRestaurantSettings();
 
   const [profileForm, setProfileForm] = useState({
     first_name: "",
@@ -41,6 +46,10 @@ export const ProfilePage: React.FC = () => {
   }, [user]);
 
   if (!user) return null;
+
+  const isProtectedDemoAccount = Boolean(
+    settings.demo_mode && PROTECTED_DEMO_USERNAMES.has(user.username.toLowerCase())
+  );
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,7 +102,11 @@ export const ProfilePage: React.FC = () => {
               </h1>
               <RoleBadge role={user.role} />
             </div>
-            <p className="text-sm text-slate-500">@{user.username} &bull; Joined {formatDate(user.date_joined)}</p>
+            <p className="text-sm text-slate-500 flex items-center">
+              <span>@{user.username}</span>
+              <InlineDivider size="xs" spaced />
+              <span>Joined {formatDate(user.date_joined)}</span>
+            </p>
           </div>
         </div>
 
@@ -113,6 +126,21 @@ export const ProfilePage: React.FC = () => {
         )}
       </div>
 
+      {isProtectedDemoAccount && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900"
+        >
+          <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <p>
+            <strong>Protected Demo Account:</strong> Editing profile credentials or changing the
+            password for <code>@{user.username}</code> is disabled in public demo mode so all
+            visitors can sign in reliably. Register a new account to test profile &amp; password
+            updates.
+          </p>
+        </div>
+      )}
+
       {/* Profile Details */}
       <form
         onSubmit={handleSaveProfile}
@@ -122,12 +150,14 @@ export const ProfilePage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField label="First Name">
             <Input
+              disabled={isProtectedDemoAccount}
               value={profileForm.first_name}
               onChange={(e) => setProfileForm({ ...profileForm, first_name: e.target.value })}
             />
           </FormField>
           <FormField label="Last Name">
             <Input
+              disabled={isProtectedDemoAccount}
               value={profileForm.last_name}
               onChange={(e) => setProfileForm({ ...profileForm, last_name: e.target.value })}
             />
@@ -136,12 +166,14 @@ export const ProfilePage: React.FC = () => {
             <Input
               type="email"
               required
+              disabled={isProtectedDemoAccount}
               value={profileForm.email}
               onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
             />
           </FormField>
           <FormField label="Phone Number">
             <Input
+              disabled={isProtectedDemoAccount}
               value={profileForm.phone}
               onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
             />
@@ -150,13 +182,14 @@ export const ProfilePage: React.FC = () => {
         <FormField label="Default Delivery Address">
           <Textarea
             rows={2}
+            disabled={isProtectedDemoAccount}
             value={profileForm.address}
             onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
           />
         </FormField>
         <button
           type="submit"
-          disabled={savingProfile}
+          disabled={savingProfile || isProtectedDemoAccount}
           className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
@@ -177,6 +210,7 @@ export const ProfilePage: React.FC = () => {
             </label>
             <PasswordInput
               required
+              disabled={isProtectedDemoAccount}
               value={pwForm.old_password}
               onChange={(e) => setPwForm({ ...pwForm, old_password: e.target.value })}
               toggleLabel="current password"
@@ -189,6 +223,7 @@ export const ProfilePage: React.FC = () => {
             <PasswordInput
               required
               minLength={8}
+              disabled={isProtectedDemoAccount}
               value={pwForm.new_password}
               onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })}
               toggleLabel="new password"
@@ -197,7 +232,7 @@ export const ProfilePage: React.FC = () => {
         </div>
         <button
           type="submit"
-          disabled={savingPw}
+          disabled={savingPw || isProtectedDemoAccount}
           className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60"
         >
           <KeyRound className="h-4 w-4" />

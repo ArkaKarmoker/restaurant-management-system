@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { DEFAULT_PAGE_SIZE_OPTIONS } from "../../hooks/usePagination";
 import { SelectDropdown } from "./select";
+import { SimpleTooltip } from "./tooltip";
 
 export interface TablePaginationProps {
   page: number;
@@ -129,27 +130,29 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
       </div>
 
       <nav aria-label="Table pagination" className="flex shrink-0 items-center gap-1 ml-auto">
-        <button
-          type="button"
-          onClick={() => onPageChange(1)}
-          disabled={page <= 1}
-          aria-label="First page"
-          title="First page"
-          className={edgeBtnClass}
-        >
-          <ChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <SimpleTooltip content="First page" side="top" wrapDisabled={page <= 1}>
+          <button
+            type="button"
+            onClick={() => onPageChange(1)}
+            disabled={page <= 1}
+            aria-label="First page"
+            className={edgeBtnClass}
+          >
+            <ChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </SimpleTooltip>
 
-        <button
-          type="button"
-          onClick={() => onPageChange(page - 1)}
-          disabled={page <= 1}
-          aria-label="Previous page"
-          title="Previous page"
-          className={edgeBtnClass}
-        >
-          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <SimpleTooltip content="Previous page" side="top" wrapDisabled={page <= 1}>
+          <button
+            type="button"
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
+            aria-label="Previous page"
+            className={edgeBtnClass}
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </SimpleTooltip>
 
         {pageItems.map((entry, idx) =>
           entry === "ellipsis" ? (
@@ -180,27 +183,29 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
           )
         )}
 
-        <button
-          type="button"
-          onClick={() => onPageChange(page + 1)}
-          disabled={page >= totalPages}
-          aria-label="Next page"
-          title="Next page"
-          className={edgeBtnClass}
-        >
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <SimpleTooltip content="Next page" side="top" wrapDisabled={page >= totalPages}>
+          <button
+            type="button"
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= totalPages}
+            aria-label="Next page"
+            className={edgeBtnClass}
+          >
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </SimpleTooltip>
 
-        <button
-          type="button"
-          onClick={() => onPageChange(totalPages)}
-          disabled={page >= totalPages}
-          aria-label="Last page"
-          title="Last page"
-          className={edgeBtnClass}
-        >
-          <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <SimpleTooltip content="Last page" side="top" wrapDisabled={page >= totalPages}>
+          <button
+            type="button"
+            onClick={() => onPageChange(totalPages)}
+            disabled={page >= totalPages}
+            aria-label="Last page"
+            className={edgeBtnClass}
+          >
+            <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </SimpleTooltip>
       </nav>
     </div>
   );

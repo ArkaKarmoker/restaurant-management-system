@@ -9,12 +9,17 @@ const SelectValue = SelectPrimitive.Value;
 
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & {
+    size?: "sm" | "md";
+  }
+>(({ className, size = "md", children, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
     className={clsx(
-      "group inline-flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-left text-sm font-medium text-slate-800 shadow-sm transition",
+      "group inline-flex items-center justify-between gap-2 border border-slate-300 bg-white text-left text-slate-800 shadow-sm transition",
+      size === "sm"
+        ? "h-8 rounded-lg px-2.5 text-xs font-semibold"
+        : "h-[42px] rounded-xl px-3.5 py-2 text-sm font-medium",
       "hover:border-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20",
       "data-[state=open]:border-brand-500 data-[state=open]:ring-2 data-[state=open]:ring-brand-500/20",
       "data-[placeholder]:text-slate-400",
@@ -25,7 +30,12 @@ const SelectTrigger = React.forwardRef<
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 group-data-[state=open]:rotate-180" />
+      <ChevronDown
+        className={clsx(
+          "shrink-0 text-slate-400 transition-transform duration-150 group-data-[state=open]:rotate-180",
+          size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"
+        )}
+      />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -192,12 +202,8 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
     >
       <SelectTrigger
         aria-label={ariaLabel}
-        className={clsx(
-          size === "sm"
-            ? "h-8 rounded-lg px-2.5 py-1 text-xs font-bold"
-            : "h-[42px] rounded-xl px-3.5 py-2 text-sm",
-          className
-        )}
+        size={size}
+        className={className}
       >
         <div className="flex flex-1 items-center gap-2 min-w-0">
           {icon && (

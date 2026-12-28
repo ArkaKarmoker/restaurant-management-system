@@ -1,15 +1,17 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { KeyRound, LogIn } from "lucide-react";
+import { KeyRound, LogIn, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { extractApiError } from "../../api/client";
 import { SaffronLogo } from "../../components/icons/SaffronLogo";
 import { FormField, Input } from "../../components/ui/FormControls";
 import { PasswordInput } from "../../components/ui/PasswordInput";
 import { useAuth } from "../../context/AuthContext";
+import { useRestaurantSettings } from "../../hooks/useRestaurantSettings";
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
+  const { settings } = useRestaurantSettings();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -31,7 +33,7 @@ export const LoginPage: React.FC = () => {
       } else if (loggedInUser.role === "ADMIN") {
         navigate("/admin", { replace: true });
       } else if (loggedInUser.role === "STAFF") {
-        navigate("/admin/orders", { replace: true });
+        navigate("/admin/pos", { replace: true });
       } else {
         navigate("/menu", { replace: true });
       }
@@ -132,6 +134,15 @@ export const LoginPage: React.FC = () => {
               Admin
             </button>
           </div>
+          {settings.demo_mode && (
+            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-amber-800">
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-600 shrink-0" aria-hidden="true" />
+              <span>
+                Protected demo logins &amp; auto-reset every{" "}
+                {settings.demo_reset_interval_hours ?? 6}h
+              </span>
+            </p>
+          )}
         </div>
 
         <p className="mt-6 text-center text-sm text-slate-600">

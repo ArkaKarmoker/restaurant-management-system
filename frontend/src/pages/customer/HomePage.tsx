@@ -22,8 +22,11 @@ import { CategoryIcon } from "../../components/CategoryIcon";
 import { FoodCard } from "../../components/FoodCard";
 import { DiningTableIcon } from "../../components/icons/DiningTableIcon";
 import { buttonVariants } from "../../components/ui/Button";
+import { InlineDivider } from "../../components/ui/InlineDivider";
 import { MediaPlaybackButton } from "../../components/ui/MediaPlaybackButton";
+import { SimpleTooltip } from "../../components/ui/tooltip";
 import { SITE_INFO } from "../../constants/site";
+import { selectBalancedFeaturedFoods } from "../../utils/featured";
 import {
   CategoryGridSkeleton,
   FoodCardGridSkeleton,
@@ -160,6 +163,43 @@ export const HomePage: React.FC = () => {
     queryFn: () => menuApi.getCategories(),
   });
 
+  const hasCategoryHierarchy = categories.some(
+    (c) => Boolean(c.parent) || (c.subcategories_count ?? 0) > 0
+  );
+
+  const { data: categoryTree = [] } = useQuery({
+    queryKey: ["category-tree"],
+    queryFn: () => menuApi.getCategoryTree(),
+    enabled: hasCategoryHierarchy,
+  });
+
+  const homeCategories = React.useMemo(() => {
+    if (hasCategoryHierarchy && categoryTree.length > 0) {
+      return categoryTree.map((node) => ({
+        id: node.id,
+        name: node.name,
+        icon: node.icon,
+        availableCount: node.total_available_food_count,
+      }));
+    }
+    const roots = hasCategoryHierarchy
+      ? categories.filter((c) => !c.parent)
+      : categories;
+    return roots.map((cat) => {
+      const childSum = hasCategoryHierarchy
+        ? categories
+            .filter((c) => c.parent === cat.id)
+            .reduce((sum, ch) => sum + ch.available_food_count, 0)
+        : 0;
+      return {
+        id: cat.id,
+        name: cat.name,
+        icon: cat.icon,
+        availableCount: cat.available_food_count + childSum,
+      };
+    });
+  }, [categories, categoryTree, hasCategoryHierarchy]);
+
   const { data: foods = [], isLoading: foodsLoading } = useQuery({
     queryKey: ["foods", { featured: true }],
     queryFn: () => menuApi.getFoods(),
@@ -178,8 +218,10 @@ export const HomePage: React.FC = () => {
     target?.scrollIntoView?.({ behavior: "smooth" });
   }, [location.hash, tables.length]);
 
-  const featuredFoods = foods.filter((f) => f.is_featured).slice(0, 9);
-  const displayFoods = featuredFoods.length > 0 ? featuredFoods : foods.slice(0, 9);
+  const displayFoods = React.useMemo(
+    () => selectBalancedFeaturedFoods(foods, categories, 9),
+    [foods, categories]
+  );
   const availableTables = tables.filter((t) => t.status === "Available").length;
 
   return (
@@ -332,7 +374,7 @@ export const HomePage: React.FC = () => {
             <CategoryGridSkeleton count={6} />
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-              {categories.map((cat) => (
+              {homeCategories.map((cat) => (
                 <Link
                   key={cat.id}
                   to={`/menu?category=${cat.id}`}
@@ -345,7 +387,7 @@ export const HomePage: React.FC = () => {
                     {cat.name}
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {cat.available_food_count} available
+                    {cat.availableCount} available
                   </p>
                 </Link>
               ))}
@@ -477,8 +519,11 @@ export const HomePage: React.FC = () => {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
 
           <div className="absolute top-4 left-4 sm:top-5 sm:left-6 pointer-events-none">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-              <Flame className="h-3.5 w-3.5 text-brand-400" /> Architectural Tour · Dining & Hearth
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-950/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+              <Flame className="h-3.5 w-3.5 text-brand-400" />
+              <span>Architectural Tour</span>
+              <InlineDivider tone="dark" size="xs" />
+              <span>Dining &amp; Hearth</span>
             </span>
           </div>
 
@@ -494,19 +539,21 @@ export const HomePage: React.FC = () => {
               playText="Play Tour"
             />
 
-            <button
-              type="button"
-              onClick={toggleAboutMute}
-              aria-label={isAboutMuted ? "Unmute tour video" : "Mute tour video"}
-              aria-pressed={!isAboutMuted}
-              className="inline-flex items-center justify-center rounded-full border border-white/20 bg-slate-950/65 p-1.5 text-white backdrop-blur-md hover:bg-slate-900/85 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-            >
-              {isAboutMuted ? (
-                <VolumeX className="h-4 w-4 text-slate-300" />
-              ) : (
-                <Volume2 className="h-4 w-4 text-brand-400" />
-              )}
-            </button>
+            <SimpleTooltip content={isAboutMuted ? "Unmute video" : "Mute video"} side="top">
+              <button
+                type="button"
+                onClick={toggleAboutMute}
+                aria-label={isAboutMuted ? "Unmute tour video" : "Mute tour video"}
+                aria-pressed={!isAboutMuted}
+                className="inline-flex items-center justify-center rounded-full border border-white/20 bg-slate-950/65 p-1.5 text-white backdrop-blur-md hover:bg-slate-900/85 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+              >
+                {isAboutMuted ? (
+                  <VolumeX className="h-4 w-4 text-slate-300" />
+                ) : (
+                  <Volume2 className="h-4 w-4 text-brand-400" />
+                )}
+              </button>
+            </SimpleTooltip>
           </div>
         </div>
 
@@ -571,7 +618,13 @@ export const HomePage: React.FC = () => {
                 <div>
                   <p className="text-sm font-bold text-slate-900">Four Distinct Dining Zones</p>
                   <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    Window Side · Main Dining Hall · Twilight Garden Patio · Private VIP Lounge
+                    Window Side
+                    <InlineDivider size="xs" spaced />
+                    Main Dining Hall
+                    <InlineDivider size="xs" spaced />
+                    Twilight Garden Patio
+                    <InlineDivider size="xs" spaced />
+                    Private VIP Lounge
                   </p>
                 </div>
               </div>
@@ -613,9 +666,7 @@ export const HomePage: React.FC = () => {
                     >
                       {SITE_INFO.phone}
                     </a>
-                    <span aria-hidden="true" className="text-slate-300">
-                      ·
-                    </span>
+                    <InlineDivider size="xs" />
                     <a
                       href={SITE_INFO.emailHref}
                       className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-brand-600 transition-colors"
@@ -645,9 +696,7 @@ export const HomePage: React.FC = () => {
               <div className="flex items-center gap-2 text-sm">
                 <MapPin className="h-4 w-4 text-brand-600 shrink-0" />
                 <span className="font-bold text-slate-900">Find Us</span>
-                <span className="text-slate-300" aria-hidden="true">
-                  ·
-                </span>
+                <InlineDivider size="sm" />
                 <span className="text-slate-500">{SITE_INFO.address}</span>
               </div>
               <a
@@ -663,7 +712,7 @@ export const HomePage: React.FC = () => {
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-inner">
               <iframe
                 title="Saffron Lounge location on Google Maps"
-                src="https://maps.google.com/maps?q=SoHo+New+York+NY+10013&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                src={SITE_INFO.mapsEmbedUrl}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen
@@ -738,14 +787,14 @@ export const HomePage: React.FC = () => {
                 { name: "JCB", src: "/images/payments/jcb.png" },
                 { name: "UnionPay", src: "/images/payments/unionpay.png" },
               ].map((method) => (
-                <img
-                  key={method.name}
-                  src={method.src}
-                  alt={method.name}
-                  title={method.name}
-                  className="h-6 w-auto object-contain"
-                  loading="lazy"
-                />
+                <SimpleTooltip key={method.name} content={method.name} side="top">
+                  <img
+                    src={method.src}
+                    alt={method.name}
+                    className="h-6 w-auto object-contain cursor-default"
+                    loading="lazy"
+                  />
+                </SimpleTooltip>
               ))}
             </div>
           </div>

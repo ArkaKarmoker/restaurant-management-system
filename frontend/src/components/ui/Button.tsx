@@ -25,7 +25,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: "gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold",
+  xs: "h-8 gap-1 rounded-lg px-2.5 text-xs font-semibold",
   sm: "gap-2 rounded-xl px-3 py-1.5 text-xs font-bold",
   md: "gap-2 rounded-xl px-4 py-2 text-sm font-semibold",
   lg: "gap-2 rounded-xl px-4 py-2.5 text-sm font-bold",

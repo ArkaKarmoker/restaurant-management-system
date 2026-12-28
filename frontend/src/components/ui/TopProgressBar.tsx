@@ -13,9 +13,13 @@ export const TopProgressBar: React.FC = () => {
   const { pathname, search } = useLocation();
   const routeKey = `${pathname}${search}`;
 
-  // Only track cold/pending queries so background polling (refetchInterval) never flickers the bar.
+  // Only track cold/pending page queries so background polling and silent navbar/settings
+  // prefetching never flicker the top navigation loading bar.
   const pendingFetches = useIsFetching({
-    predicate: (query) => query.state.status === "pending",
+    predicate: (query) =>
+      query.state.status === "pending" &&
+      query.queryKey[0] !== "category-tree" &&
+      query.queryKey[0] !== "restaurant-settings",
   });
 
   const [phase, setPhase] = useState<ProgressPhase>("idle");

@@ -38,7 +38,7 @@ const TONE_CLASSES: Record<
 interface StatCardProps {
   label: string;
   value: React.ReactNode;
-  subtext?: string;
+  subtext?: React.ReactNode;
   icon?: LucideIcon;
   iconClassName?: string;
   valueClassName?: string;

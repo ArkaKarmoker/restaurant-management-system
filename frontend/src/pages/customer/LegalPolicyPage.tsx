@@ -32,7 +32,7 @@ const POLICY_DOCUMENTS: Record<PolicySlug, PolicyDocument> = {
     sections: [
       {
         heading: "1. Ordering & Menu Availability",
-        body: "All dishes on the Saffron Lounge menu are prepared fresh to order. Prices are listed in USD and reflect the dish rate at the time your order is placed. Seasonal items or kitchen specials may become temporarily unavailable during peak dining hours.",
+        body: "All dishes on the Saffron Lounge menu are prepared fresh to order at our Bashundhara R/A kitchen in Dhaka. Base prices are listed in Bangladeshi Taka (BDT ৳) and automatically convert when another display currency is selected. Seasonal items or limited bakery specials may become temporarily unavailable during peak dining hours.",
       },
       {
         heading: "2. Dine-In Table Selection & Reservations",

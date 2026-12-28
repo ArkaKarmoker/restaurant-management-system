@@ -14,6 +14,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { stripHtmlTags } from "../../utils/richText";
+import { SimpleTooltip } from "./tooltip";
 
 interface RichTextEditorProps {
   value: string;
@@ -36,22 +37,23 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({
   title,
   children,
 }) => (
-  <button
-    type="button"
-    title={title}
-    aria-label={title}
-    disabled={disabled}
-    onClick={onClick}
-    className={clsx(
-      "inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs transition",
-      active
-        ? "bg-brand-100 text-brand-700 font-bold"
-        : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900",
-      "disabled:opacity-40 disabled:pointer-events-none"
-    )}
-  >
-    {children}
-  </button>
+  <SimpleTooltip content={title} side="top" wrapDisabled={disabled}>
+    <button
+      type="button"
+      aria-label={title}
+      disabled={disabled}
+      onClick={onClick}
+      className={clsx(
+        "inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs transition",
+        active
+          ? "bg-brand-100 text-brand-700 font-bold"
+          : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900",
+        "disabled:opacity-40 disabled:pointer-events-none"
+      )}
+    >
+      {children}
+    </button>
+  </SimpleTooltip>
 );
 
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({

@@ -3,16 +3,27 @@ import type {
   AuthResponse,
   Cart,
   Category,
+  CategoryTreeNode,
+  Coupon,
+  CouponValidationResponse,
   DashboardStats,
+  ExchangeRatesResponse,
+  FoodAddOn,
   FoodItem,
+  FoodReview,
+  FoodReviewsResponse,
   Order,
   OrderBillResponse,
   OrderStatus,
   OrderType,
   Payment,
   PaymentMethod,
+  PaymentMethodConfig,
   PaymentStatus,
+  PosOrderResponse,
+  RestaurantSettings,
   RestaurantTable,
+  ReviewSortOption,
   SalesReport,
   TableStatus,
   User,
@@ -67,14 +78,24 @@ export const menuApi = {
     return data;
   },
 
-  createCategory: async (payload: { name: string; description?: string; icon?: string }) => {
+  getCategoryTree: async () => {
+    const { data } = await apiClient.get<CategoryTreeNode[]>("/categories/tree/");
+    return data;
+  },
+
+  createCategory: async (payload: {
+    name: string;
+    description?: string;
+    icon?: string;
+    parent?: number | null;
+  }) => {
     const { data } = await apiClient.post<Category>("/categories/", payload);
     return data;
   },
 
   updateCategory: async (
     id: number,
-    payload: { name: string; description?: string; icon?: string }
+    payload: { name: string; description?: string; icon?: string; parent?: number | null }
   ) => {
     const { data } = await apiClient.put<Category>(`/categories/${id}/`, payload);
     return data;
@@ -90,6 +111,7 @@ export const menuApi = {
     ordering?: string;
     is_available?: boolean;
     is_featured?: boolean;
+    on_sale?: boolean;
   }) => {
     const { data } = await apiClient.get<FoodItem[]>("/foods/", { params });
     return data;
@@ -140,6 +162,32 @@ export const menuApi = {
     }>("/foods/bulk-availability/", { ids, is_available });
     return data;
   },
+
+  getAddOns: async () => {
+    const { data } = await apiClient.get<FoodAddOn[]>("/food-addons/");
+    return data;
+  },
+
+  createAddOn: async (payload: {
+    name: string;
+    price: string | number;
+    is_available?: boolean;
+  }) => {
+    const { data } = await apiClient.post<FoodAddOn>("/food-addons/", payload);
+    return data;
+  },
+
+  updateAddOn: async (
+    id: number,
+    payload: Partial<{ name: string; price: string | number; is_available: boolean }>
+  ) => {
+    const { data } = await apiClient.patch<FoodAddOn>(`/food-addons/${id}/`, payload);
+    return data;
+  },
+
+  deleteAddOn: async (id: number) => {
+    await apiClient.delete(`/food-addons/${id}/`);
+  },
 };
 
 export const tablesApi = {
@@ -187,8 +235,28 @@ export const cartApi = {
     return data;
   },
 
-  addItem: async (food_item: number, quantity = 1) => {
-    const { data } = await apiClient.post<Cart>("/cart/items/", { food_item, quantity });
+  addItem: async (
+    food_item: number,
+    quantity = 1,
+    addon_ids?: number[],
+    variation_id?: number | null
+  ) => {
+    const payload: {
+      food_item: number;
+      quantity: number;
+      addon_ids?: number[];
+      variation_id?: number;
+    } = {
+      food_item,
+      quantity,
+    };
+    if (addon_ids && addon_ids.length > 0) {
+      payload.addon_ids = addon_ids;
+    }
+    if (variation_id) {
+      payload.variation_id = variation_id;
+    }
+    const { data } = await apiClient.post<Cart>("/cart/items/", payload);
     return data;
   },
 
@@ -219,15 +287,56 @@ export const ordersApi = {
     return data;
   },
 
-  placeOrder: async (payload: {
-    order_type: OrderType;
-    table?: number | null;
-    payment_method: PaymentMethod;
-    pay_now?: boolean;
-    notes?: string;
-    delivery_address?: string;
-  }) => {
-    const { data } = await apiClient.post<Order>("/orders/", payload);
+  placeOrder: async (
+    payload: {
+      order_type: OrderType;
+      table?: number | null;
+      payment_method: PaymentMethod;
+      pay_now?: boolean;
+      coupon_code?: string;
+      notes?: string;
+      delivery_address?: string;
+      idempotency_key?: string;
+    },
+    options?: { idempotencyKey?: string }
+  ) => {
+    const { idempotency_key, ...body } = payload;
+    const key = options?.idempotencyKey || idempotency_key;
+    const headers = key ? { "Idempotency-Key": key } : undefined;
+    const { data } = await apiClient.post<Order>("/orders/", body, { headers });
+    return data;
+  },
+
+  createPosOrder: async (
+    payload: {
+      items: {
+        food_item: number;
+        quantity: number;
+        addon_ids?: number[];
+        variation_id?: number | null;
+      }[];
+      order_type: OrderType;
+      table?: number | null;
+      payment_method: PaymentMethod;
+      pay_now?: boolean;
+      complete_immediately?: boolean;
+      discount_percent?: number;
+      coupon_code?: string;
+      cash_received?: number | null;
+      guest_name?: string;
+      guest_phone?: string;
+      notes?: string;
+      delivery_address?: string;
+      idempotency_key?: string;
+    },
+    options?: { idempotencyKey?: string }
+  ) => {
+    const { idempotency_key, ...body } = payload;
+    const key = options?.idempotencyKey || idempotency_key;
+    const headers = key ? { "Idempotency-Key": key } : undefined;
+    const { data } = await apiClient.post<PosOrderResponse>("/orders/pos/", body, {
+      headers,
+    });
     return data;
   },
 
@@ -246,6 +355,51 @@ export const ordersApi = {
       `/orders/${id}/pay/`,
       payload
     );
+    return data;
+  },
+
+  getPaymentMethods: async () => {
+    const { data } = await apiClient.get<PaymentMethodConfig[]>("/payment-methods/");
+    return data;
+  },
+
+  initiateGatewayPayment: async (payload: {
+    order_id: number;
+    provider: "stripe" | "bkash";
+  }) => {
+    const { data } = await apiClient.post<{
+      provider: "stripe" | "bkash";
+      mode: "stripe" | "bkash" | "sandbox";
+      payment_id: number;
+      order_id: number;
+      order_number: string;
+      amount: string;
+      currency: string;
+      session_id?: string;
+      checkout_url?: string | null;
+      payment_intent_id?: string;
+      client_secret?: string;
+      publishable_key?: string;
+      paymentID?: string;
+      bkashURL?: string | null;
+    }>("/payments/initiate/", payload);
+    return data;
+  },
+
+  verifyGatewayPayment: async (payload: {
+    order_id: number;
+    provider: "stripe" | "bkash";
+    session_id?: string;
+    payment_intent_id?: string;
+    paymentID?: string;
+    wallet_number?: string;
+  }) => {
+    const { data } = await apiClient.post<{
+      verified: boolean;
+      message: string;
+      payment: Payment;
+      order: Order;
+    }>("/payments/verify/", payload);
     return data;
   },
 
@@ -272,17 +426,30 @@ export const adminApi = {
   },
 
   getCustomers: async (params?: { role?: string; search?: string; is_active?: boolean }) => {
-    const { data } = await apiClient.get<User[]>("/customers/", { params });
+    const { data } = await apiClient.get<User[]>("/users/", { params });
     return data;
   },
 
   updateCustomer: async (id: number, payload: Partial<User>) => {
-    const { data } = await apiClient.patch<User>(`/customers/${id}/`, payload);
+    const { data } = await apiClient.patch<User>(`/users/${id}/`, payload);
+    return data;
+  },
+
+  setCustomerPassword: async (
+    id: number,
+    payload: { new_password: string; confirm_password: string }
+  ) => {
+    const { data } = await apiClient.post<{
+      message: string;
+      user_id: number;
+      username: string;
+      sessions_revoked: number;
+    }>(`/users/${id}/set-password/`, payload);
     return data;
   },
 
   deleteCustomer: async (id: number) => {
-    await apiClient.delete(`/customers/${id}/`);
+    await apiClient.delete(`/users/${id}/`);
   },
 
   bulkUpdateCustomerStatus: async (ids: number[], is_active: boolean) => {
@@ -291,7 +458,7 @@ export const adminApi = {
       updated_ids: number[];
       not_found_ids: number[];
       is_active: boolean;
-    }>("/customers/bulk-status/", { ids, is_active });
+    }>("/users/bulk-status/", { ids, is_active });
     return data;
   },
 
@@ -305,6 +472,115 @@ export const adminApi = {
     payload: { payment_status?: PaymentStatus; payment_method?: PaymentMethod }
   ) => {
     const { data } = await apiClient.patch<Payment>(`/payments/${id}/`, payload);
+    return data;
+  },
+
+  updatePaymentMethod: async (id: number, payload: { is_active: boolean }) => {
+    const { data } = await apiClient.patch<PaymentMethodConfig>(`/payment-methods/${id}/`, payload);
+    return data;
+  },
+};
+
+export const settingsApi = {
+  getSettings: async () => {
+    const { data } = await apiClient.get<RestaurantSettings>("/settings/");
+    return data;
+  },
+
+  updateSettings: async (payload: Partial<RestaurantSettings>) => {
+    const { data } = await apiClient.patch<RestaurantSettings>("/settings/", payload);
+    return data;
+  },
+
+  getExchangeRates: async (refresh = false) => {
+    const { data } = await apiClient.get<ExchangeRatesResponse>("/settings/exchange-rates/", {
+      params: refresh ? { refresh: "true" } : undefined,
+    });
+    return data;
+  },
+};
+
+export const couponsApi = {
+  getCoupons: async (params?: { search?: string; is_active?: boolean }) => {
+    const { data } = await apiClient.get<Coupon[]>("/coupons/", { params });
+    return data;
+  },
+
+  createCoupon: async (payload: Partial<Coupon>) => {
+    const { data } = await apiClient.post<Coupon>("/coupons/", payload);
+    return data;
+  },
+
+  updateCoupon: async (id: number, payload: Partial<Coupon>) => {
+    const { data } = await apiClient.patch<Coupon>(`/coupons/${id}/`, payload);
+    return data;
+  },
+
+  deleteCoupon: async (id: number) => {
+    await apiClient.delete(`/coupons/${id}/`);
+  },
+
+  validateCoupon: async (payload: { code: string; subtotal: string | number }) => {
+    const { data } = await apiClient.post<CouponValidationResponse>("/coupons/validate/", payload);
+    return data;
+  },
+};
+
+export const reviewsApi = {
+  getFoodReviews: async (
+    foodId: number | string,
+    params?: { rating?: number; verified?: boolean; sort?: ReviewSortOption }
+  ) => {
+    const { data } = await apiClient.get<FoodReviewsResponse>(`/foods/${foodId}/reviews/`, {
+      params,
+    });
+    return data;
+  },
+
+  createFoodReview: async (
+    foodId: number | string,
+    payload: { rating: number; title?: string; comment: string }
+  ) => {
+    const { data } = await apiClient.post<FoodReview>(`/foods/${foodId}/reviews/`, payload);
+    return data;
+  },
+
+  listReviews: async (params?: {
+    food_item?: number;
+    rating?: number;
+    is_approved?: boolean;
+    verified?: boolean;
+    replied?: boolean;
+    search?: string;
+  }) => {
+    const { data } = await apiClient.get<FoodReview[]>("/reviews/", { params });
+    return data;
+  },
+
+  updateReview: async (
+    id: number,
+    payload: {
+      rating?: number;
+      title?: string;
+      comment?: string;
+      is_approved?: boolean;
+      admin_reply?: string;
+    }
+  ) => {
+    const { data } = await apiClient.patch<FoodReview>(`/reviews/${id}/`, payload);
+    return data;
+  },
+
+  deleteReview: async (id: number) => {
+    await apiClient.delete(`/reviews/${id}/`);
+  },
+
+  toggleHelpful: async (id: number) => {
+    const { data } = await apiClient.post<{
+      review_id: number;
+      helpful_count: number;
+      is_helpful: boolean;
+    }>(`/reviews/${id}/helpful/`);
     return data;
   },
 };

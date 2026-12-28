@@ -14,6 +14,10 @@ import {
 import { toast } from "sonner";
 import { cartApi } from "../api/services";
 import { BrandMark } from "../components/icons/BrandMark";
+import {
+  DesktopNavbarCategoryMenu,
+  MobileNavbarCategoryMenu,
+} from "../components/NavbarCategoryMenu";
 import { RoleBadge } from "../components/StatusBadge";
 import { SITE_INFO } from "../constants/site";
 import {
@@ -173,9 +177,7 @@ export const CustomerLayout: React.FC = () => {
             >
               Home
             </NavLink>
-            <NavLink to="/menu" className={navLinkClass}>
-              Food Menu
-            </NavLink>
+            <DesktopNavbarCategoryMenu overHero={overHero} navLinkClass={navLinkClass} />
             <a
               href="/#tables-preview"
               onClick={(e) => handleSectionNav(e, "tables-preview")}
@@ -204,7 +206,7 @@ export const CustomerLayout: React.FC = () => {
             )}
             {(isAdmin || isStaff) && (
               <NavLink
-                to={isAdmin ? "/admin" : "/admin/orders"}
+                to={isAdmin ? "/admin" : "/admin/pos"}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
                   overHero
                     ? "bg-white/10 text-purple-200 ring-1 ring-purple-300/30 backdrop-blur-md hover:bg-white/20"
@@ -284,7 +286,7 @@ export const CustomerLayout: React.FC = () => {
                     )}
                     {(isAdmin || isStaff) && (
                       <DropdownMenuItem
-                        onSelect={() => navigate(isAdmin ? "/admin" : "/admin/orders")}
+                        onSelect={() => navigate(isAdmin ? "/admin" : "/admin/pos")}
                       >
                         <LayoutDashboard className="h-4 w-4 text-purple-600" />
                         <span>{isAdmin ? "Admin Dashboard" : "Staff Portal"}</span>
@@ -343,13 +345,7 @@ export const CustomerLayout: React.FC = () => {
             >
               Home
             </Link>
-            <Link
-              to="/menu"
-              onClick={() => setMobileOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Food Menu
-            </Link>
+            <MobileNavbarCategoryMenu onNavigate={() => setMobileOpen(false)} />
             <a
               href="/#tables-preview"
               onClick={(e) => handleSectionNav(e, "tables-preview")}
@@ -394,11 +390,11 @@ export const CustomerLayout: React.FC = () => {
             )}
             {(isAdmin || isStaff) && (
               <Link
-                to={isAdmin ? "/admin" : "/admin/orders"}
+                to={isAdmin ? "/admin" : "/admin/pos"}
                 onClick={() => setMobileOpen(false)}
                 className="block rounded-lg bg-purple-50 px-3 py-2 text-sm font-semibold text-purple-700"
               >
-                {isAdmin ? "Admin Dashboard" : "Staff Order Queue"}
+                {isAdmin ? "Admin Dashboard" : "Staff POS Portal"}
               </Link>
             )}
             <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">

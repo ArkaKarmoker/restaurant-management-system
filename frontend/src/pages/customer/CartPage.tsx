@@ -8,10 +8,12 @@ import { EmptyState, ErrorState } from "../../components/StateViews";
 import { Breadcrumb } from "../../components/ui/Breadcrumb";
 import { Button, buttonVariants } from "../../components/ui/Button";
 import { DishImage } from "../../components/ui/DishImage";
+import { InlineDivider } from "../../components/ui/InlineDivider";
 import { OrderSummaryCard } from "../../components/ui/OrderSummaryCard";
 import { PageContainer } from "../../components/ui/PageContainer";
 import { QuantityStepper } from "../../components/ui/QuantityStepper";
 import { CartSkeleton } from "../../components/ui/Skeleton";
+import { SimpleTooltip } from "../../components/ui/tooltip";
 import { formatCurrency } from "../../utils/format";
 
 export const CartPage: React.FC = () => {
@@ -136,10 +138,43 @@ export const CartPage: React.FC = () => {
                     >
                       {item.food_item_detail.name}
                     </Link>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {item.food_item_detail.category_name} &bull;{" "}
-                      {formatCurrency(item.food_item_detail.price)} each
+                    {item.selected_variation && (
+                      <span className="ml-2 inline-flex items-center rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-white align-middle">
+                        {item.selected_variation.name}
+                      </span>
+                    )}
+                    <p className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-1">
+                      <span>{item.food_item_detail.category_name}</span>
+                      <InlineDivider size="xs" spaced />
+                      <span className="font-semibold text-slate-700 tabular-nums">
+                        {formatCurrency(item.unit_price ?? item.food_item_detail.price)} each
+                      </span>
+                      {Number(item.item_discount_amount || 0) > 0 && item.original_unit_price && (
+                        <>
+                          <span className="text-slate-400 line-through tabular-nums">
+                            {formatCurrency(item.original_unit_price)}
+                          </span>
+                          {item.discount_label && (
+                            <span className="rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-700">
+                              {item.discount_label}
+                            </span>
+                          )}
+                        </>
+                      )}
                     </p>
+                    {item.selected_addons && item.selected_addons.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {item.selected_addons.map((addon) => (
+                          <span
+                            key={addon.id}
+                            className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700"
+                          >
+                            + {addon.name}
+                            {Number(addon.price) > 0 ? ` (${formatCurrency(addon.price)})` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {!item.is_available && (
                       <span className="mt-1 inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">
                         Currently Unavailable
@@ -167,14 +202,16 @@ export const CartPage: React.FC = () => {
                     {formatCurrency(item.subtotal)}
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={() => removeMutation.mutate(item.id)}
-                    aria-label={`Remove ${item.food_item_detail.name}`}
-                    className="rounded-xl p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <SimpleTooltip content="Remove item" side="top">
+                    <button
+                      type="button"
+                      onClick={() => removeMutation.mutate(item.id)}
+                      aria-label={`Remove ${item.food_item_detail.name}`}
+                      className="rounded-xl p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </SimpleTooltip>
                 </div>
               </div>
           ))}
@@ -186,7 +223,24 @@ export const CartPage: React.FC = () => {
             title="Order Summary"
             subtitle="Prices verified directly from restaurant server"
             rows={[
-              { label: `Items (${cart.total_items})`, value: formatCurrency(cart.subtotal) },
+              ...(Number(cart.item_discount_total || 0) > 0 && cart.original_subtotal
+                ? [
+                    {
+                      label: `Regular Items (${cart.total_items})`,
+                      value: formatCurrency(cart.original_subtotal),
+                    },
+                    {
+                      label: "Menu Offer Savings",
+                      value: `-${formatCurrency(cart.item_discount_total!)}`,
+                      valueClassName: "font-bold text-emerald-600",
+                    },
+                  ]
+                : [
+                    {
+                      label: `Items (${cart.total_items})`,
+                      value: formatCurrency(cart.subtotal),
+                    },
+                  ]),
               {
                 label: "Service / Platform Fee",
                 value: "Free",

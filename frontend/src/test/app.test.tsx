@@ -46,17 +46,27 @@ import { useAddToCart } from "../hooks/useAddToCart";
 import { usePagination } from "../hooks/usePagination";
 import { compareSortValues, useTableSort } from "../hooks/useTableSort";
 import { buildCsvContent, escapeCsvCell } from "../utils/csv";
-import { formatCurrency, formatDecimal } from "../utils/format";
+import { selectBalancedFeaturedFoods } from "../utils/featured";
+import { previewHybridDiscountPrice } from "../utils/pricing";
+import {
+  formatCurrency,
+  formatDecimal,
+  resetActiveCurrency,
+  setActiveCurrency,
+} from "../utils/format";
 import { sanitizeRichTextHtml, stripHtmlTags } from "../utils/richText";
 import { AdminLayout } from "../layouts/AdminLayout";
 import { CustomerLayout } from "../layouts/CustomerLayout";
 import { AdminCategoriesPage } from "../pages/admin/AdminCategoriesPage";
+import { AdminCouponsPage } from "../pages/admin/AdminCouponsPage";
 import { AdminCustomersPage } from "../pages/admin/AdminCustomersPage";
 import { AdminDashboardPage } from "../pages/admin/AdminDashboardPage";
 import { AdminFoodsPage } from "../pages/admin/AdminFoodsPage";
+import { AdminKdsPage } from "../pages/admin/AdminKdsPage";
 import { AdminOrdersPage } from "../pages/admin/AdminOrdersPage";
 import { AdminPaymentsPage } from "../pages/admin/AdminPaymentsPage";
 import { AdminSalesReportPage } from "../pages/admin/AdminSalesReportPage";
+import { AdminSettingsPage } from "../pages/admin/AdminSettingsPage";
 import { AdminTablesPage } from "../pages/admin/AdminTablesPage";
 import { HomePage } from "../pages/customer/HomePage";
 import { LoginPage } from "../pages/customer/LoginPage";
@@ -106,6 +116,8 @@ const mockAdmin: User = {
 describe("Restaurant Management System Frontend Suite", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
+    resetActiveCurrency();
     vi.restoreAllMocks();
   });
 
@@ -806,7 +818,7 @@ describe("Restaurant Management System Frontend Suite", () => {
     renderWithProviders(<AdminPaymentsPage />, ["/admin/payments"]);
     expect(screen.getByRole("status", { name: "Loading payment ledger" })).toBeInTheDocument();
 
-    renderWithProviders(<AdminCustomersPage />, ["/admin/customers"]);
+    renderWithProviders(<AdminCustomersPage />, ["/admin/users"]);
     expect(screen.getByRole("status", { name: "Loading user directory" })).toBeInTheDocument();
 
     renderWithProviders(<AdminSalesReportPage />, ["/admin/reports"]);
@@ -1065,7 +1077,7 @@ describe("Restaurant Management System Frontend Suite", () => {
     expect(actionBtn).toBeInTheDocument();
     expect(actionBtn.parentElement).toHaveClass("w-full", "max-w-4xl", "mx-auto");
     const compactBtn = screen.getByRole("button", { name: "Mark Paid" });
-    expect(compactBtn).toHaveClass("rounded-lg", "px-2.5", "py-1.5", "border-emerald-200", "bg-emerald-50");
+    expect(compactBtn).toHaveClass("h-8", "rounded-lg", "px-2.5", "border-emerald-200", "bg-emerald-50");
     await user.click(screen.getByRole("button", { name: "Pizza" }));
     expect(onSelectPill).toHaveBeenCalledWith("pizza");
 
@@ -1628,24 +1640,205 @@ describe("Restaurant Management System Frontend Suite", () => {
     expect(notesBox.tagName).toBe("TEXTAREA");
     expect(notesBox).toHaveAttribute("rows", "2");
 
-    // Switching payment method to Mobile Banking shows a Bangladeshi MFS phone number default
+    // Switching payment method between Stripe, bKash, and simulated Card / Mobile Banking works
+    expect(screen.getByText(/Stripe Hosted Checkout/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^bKash/i }));
+    expect(screen.getByText(/bKash Tokenized Checkout/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Card \(Simulated\)/i }));
     expect(screen.getByLabelText("Simulated Card Number")).toHaveValue("4242 •••• •••• 4242");
-    await user.click(screen.getByRole("button", { name: /Mobile Banking/i }));
+    await user.click(screen.getByRole("button", { name: /Mobile Banking \(Sim\)/i }));
     expect(screen.getByLabelText("Mobile Banking Phone Number")).toHaveValue("01711-000000");
-    await user.click(screen.getByRole("button", { name: /^Card\b/i }));
-    expect(screen.getByLabelText("Simulated Card Number")).toHaveValue("4242 •••• •••• 4242");
+    await user.click(screen.getByRole("button", { name: /Stripe \(Card\)/i }));
+    expect(screen.getByText(/Stripe Hosted Checkout/i)).toBeInTheDocument();
 
     await user.type(notesBox, "Less spicy{enter}No peanuts");
     expect(notesBox).toHaveValue("Less spicy\nNo peanuts");
     expect(placeOrderSpy).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /Confirm & Place Order/i }));
+    await user.click(screen.getByRole("button", { name: /Proceed to Stripe Payment/i }));
     await waitFor(() => {
       expect(placeOrderSpy).toHaveBeenCalledWith(
         expect.objectContaining({
+          payment_method: "Stripe",
           notes: "Less spicy\nNo peanuts",
         })
       );
+    });
+  });
+
+  it("verifies Stripe Hosted Checkout return session_id automatically on OrderDetailPage without custom modal", async () => {
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "fake-jwt");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockCustomer));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockCustomer);
+
+    const pendingOrder: Order = {
+      id: 99,
+      order_number: "ORD-20261223-PAY99",
+      customer: 3,
+      customer_username: "customer",
+      customer_name: "John Doe",
+      customer_email: "customer@example.com",
+      customer_phone: "+1-555-0199",
+      table: null,
+      table_number: null,
+      order_type: "Takeaway",
+      status: "Pending",
+      notes: "",
+      delivery_address: "",
+      subtotal: "19.99",
+      total_amount: "19.99",
+      items: [],
+      payment: {
+        id: 77,
+        bill_number: "BILL-20261223-PAY77",
+        order: 99,
+        order_number: "ORD-20261223-PAY99",
+        order_status: "Pending",
+        customer_name: "John Doe",
+        customer_username: "customer",
+        payment_method: "Stripe",
+        payment_status: "Pending",
+        amount: "19.99",
+        transaction_reference: "",
+        paid_at: null,
+        created_at: "2026-12-23T00:00:00Z",
+        updated_at: "2026-12-23T00:00:00Z",
+      },
+      created_at: "2026-12-23T00:00:00Z",
+      updated_at: "2026-12-23T00:00:00Z",
+    };
+
+    vi.spyOn(services.ordersApi, "getBill").mockResolvedValue({
+      bill_number: "BILL-20261223-PAY77",
+      restaurant_name: "Saffron Lounge",
+      order: pendingOrder,
+      payment: pendingOrder.payment!,
+    });
+
+    const verifySpy = vi.spyOn(services.ordersApi, "verifyGatewayPayment").mockResolvedValue({
+      verified: true,
+      message: "Stripe payment verified and completed.",
+      payment: {
+        ...pendingOrder.payment!,
+        payment_status: "Paid",
+        transaction_reference: "pi_test_999",
+      },
+      order: { ...pendingOrder, status: "Confirmed" },
+    });
+
+    const { OrderDetailPage } = await import("../pages/customer/OrderDetailPage");
+    renderWithProviders(
+      <Routes>
+        <Route path="/orders/:id" element={<OrderDetailPage />} />
+      </Routes>,
+      ["/orders/99?payment=success&provider=stripe&session_id=cs_test_999"]
+    );
+
+    await waitFor(() => {
+      expect(verifySpy).toHaveBeenCalledWith({
+        order_id: 99,
+        provider: "stripe",
+        session_id: "cs_test_999",
+      });
+    });
+
+    expect(screen.queryByText(/Stripe Secure Checkout/i)).not.toBeInTheDocument();
+  });
+
+  it("lets admins toggle payment methods Active/Inactive in AdminPaymentsPage with last-active guard", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "fake-admin-jwt");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockAdmin));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockAdmin);
+    vi.spyOn(services.adminApi, "getPayments").mockResolvedValue([]);
+    vi.spyOn(services.ordersApi, "getPaymentMethods").mockResolvedValue([
+      { id: 1, method: "Stripe", label: "Stripe", is_active: true, display_order: 1, updated_at: "2026-12-23T00:00:00Z" },
+      { id: 2, method: "bKash", label: "bKash", is_active: true, display_order: 2, updated_at: "2026-12-23T00:00:00Z" },
+      { id: 3, method: "Cash", label: "Cash", is_active: false, display_order: 5, updated_at: "2026-12-23T00:00:00Z" },
+    ]);
+    const updateSpy = vi.spyOn(services.adminApi, "updatePaymentMethod").mockResolvedValue({
+      id: 2,
+      method: "bKash",
+      label: "bKash",
+      is_active: false,
+      display_order: 2,
+      updated_at: "2026-12-23T00:00:00Z",
+    });
+
+    const { AdminPaymentsPage } = await import("../pages/admin/AdminPaymentsPage");
+    renderWithProviders(<AdminPaymentsPage />, ["/admin/payments"]);
+
+    const bkashSwitch = await screen.findByRole("switch", { name: /Toggle bKash payment method/i });
+    expect(bkashSwitch).toHaveAttribute("aria-checked", "true");
+    await user.click(bkashSwitch);
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(2, { is_active: false });
+    });
+  });
+
+  it("renders a branded 404 Not Found page on unknown URLs instead of silently redirecting", async () => {
+    renderWithProviders(<App />, ["/non-existent-route"]);
+    expect(await screen.findByText(/Error 404/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Page Not Found/i })).toBeInTheDocument();
+    expect(screen.getByText("/non-existent-route")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to Home/i })).toHaveAttribute("href", "/");
+  });
+
+  it("lets customers select dish add-ons on FoodDetailPage, updates line total, and passes addonIds to cart", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "fake-jwt");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockCustomer));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockCustomer);
+
+    const sampleFood = {
+      id: 1,
+      name: "BBQ Smoked Chicken Pizza",
+      description: "Wood-fired pizza",
+      image: null,
+      category: 1,
+      category_name: "Pizza",
+      price: "16.90",
+      is_available: true,
+      is_featured: true,
+      preparation_time: 20,
+      created_at: "2026-12-23T00:00:00Z",
+      updated_at: "2026-12-23T00:00:00Z",
+      addons: [
+        { id: 101, name: "Extra Mozzarella Cheese", price: "1.50", is_available: true },
+        { id: 102, name: "Garlic Herb Dip", price: "1.00", is_available: true },
+        { id: 103, name: "Sold Out Topping", price: "2.00", is_available: false },
+      ],
+    };
+    vi.spyOn(services.menuApi, "getFood").mockResolvedValue(sampleFood);
+    vi.spyOn(services.menuApi, "getFoods").mockResolvedValue([sampleFood]);
+    const addSpy = vi.spyOn(services.cartApi, "addItem").mockResolvedValue({
+      id: 1,
+      items: [],
+      total_items: 1,
+      subtotal: "18.40",
+      total_amount: "18.40",
+      has_unavailable_items: false,
+      updated_at: "2026-12-23T00:00:00Z",
+    });
+
+    const { FoodDetailPage } = await import("../pages/customer/FoodDetailPage");
+    renderWithProviders(
+      <Routes>
+        <Route path="/menu/:id" element={<FoodDetailPage />} />
+      </Routes>,
+      ["/menu/1"]
+    );
+
+    expect(await screen.findByText(/Customize with Add-ons/i)).toBeInTheDocument();
+    expect(screen.queryByText("Sold Out Topping")).not.toBeInTheDocument();
+
+    await user.click(screen.getByLabelText(/Extra Mozzarella Cheese/i));
+    expect(screen.getByText("$18.40")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Add to Shopping Cart/i }));
+    await waitFor(() => {
+      expect(addSpy).toHaveBeenCalledWith(1, 1, [101]);
     });
   });
 
@@ -1673,8 +1866,14 @@ describe("Restaurant Management System Frontend Suite", () => {
       phone: "+1-555-8888",
     });
     const deleteSpy = vi.spyOn(services.adminApi, "deleteCustomer").mockResolvedValue();
+    const setPasswordSpy = vi.spyOn(services.adminApi, "setCustomerPassword").mockResolvedValue({
+      message: "Password updated successfully.",
+      user_id: customerRow.id,
+      username: customerRow.username,
+      sessions_revoked: 1,
+    });
 
-    renderWithProviders(<AdminCustomersPage />, ["/admin/customers"]);
+    renderWithProviders(<AdminCustomersPage />, ["/admin/users"]);
 
     expect(await screen.findByText("John Doe")).toBeInTheDocument();
     // Logged-in admin cannot delete own account
@@ -1707,7 +1906,34 @@ describe("Restaurant Management System Frontend Suite", () => {
       );
     });
 
-    // 2. Delete confirmation modal -> calls deleteCustomer
+    // 2. Change Password modal -> validates mismatch and submits new password
+    await user.click(screen.getByRole("button", { name: "Change password for John Doe" }));
+    const pwdDialog = await screen.findByRole("dialog", { name: "Change User Password" });
+    expect(pwdDialog).toHaveTextContent("Set a new sign-in password for @customer");
+
+    const newPwdInput = screen.getByLabelText(/^New Password/i, { selector: "input" });
+    const confirmPwdInput = screen.getByLabelText(/^Confirm New Password/i, { selector: "input" });
+    const submitPwdBtn = screen.getByRole("button", { name: "Update Password" });
+    expect(submitPwdBtn).toBeDisabled();
+
+    await user.type(newPwdInput, "SaffronPass@2026");
+    await user.type(confirmPwdInput, "Mismatch@2026");
+    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(submitPwdBtn).toBeDisabled();
+
+    await user.clear(confirmPwdInput);
+    await user.type(confirmPwdInput, "SaffronPass@2026");
+    expect(submitPwdBtn).toBeEnabled();
+    await user.click(submitPwdBtn);
+
+    await waitFor(() => {
+      expect(setPasswordSpy).toHaveBeenCalledWith(customerRow.id, {
+        new_password: "SaffronPass@2026",
+        confirm_password: "SaffronPass@2026",
+      });
+    });
+
+    // 3. Delete confirmation modal -> calls deleteCustomer
     await user.click(screen.getByRole("button", { name: "Delete John Doe" }));
     const confirmDialog = await screen.findByRole("dialog", { name: "Delete User Account" });
     expect(confirmDialog).toHaveTextContent("3 linked order record(s)");
@@ -2103,7 +2329,7 @@ describe("Restaurant Management System Frontend Suite", () => {
       .spyOn(services.adminApi, "bulkUpdateCustomerStatus")
       .mockResolvedValue({ updated: 2, updated_ids: [2, 3], not_found_ids: [], is_active: false });
 
-    renderWithProviders(<AdminCustomersPage />, ["/admin/customers"]);
+    renderWithProviders(<AdminCustomersPage />, ["/admin/users"]);
     expect(await screen.findByText("John Doe")).toBeInTheDocument();
 
     // Own admin row checkbox must be disabled; selecting all selects only the 2 other accounts
@@ -2208,5 +2434,1331 @@ describe("Restaurant Management System Frontend Suite", () => {
     expect(screen.queryByRole("img", { name: "Missing Dish" })).not.toBeInTheDocument();
     expect(screen.getByText("BBQ Smoked Chicken Pizza")).toBeInTheDocument();
     expect(screen.getByText("Freshly prepared to order")).toBeInTheDocument();
+  });
+
+  it("renders DFS sub-category pills and fixed-stock Sold Out / Only N left badges on MenuPage", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(services.menuApi, "getCategories").mockResolvedValue([
+      {
+        id: 1,
+        name: "Bakery & Desserts",
+        slug: "bakery-desserts",
+        parent: null,
+        subcategories_count: 1,
+        description: "Fresh baked treats",
+        food_count: 1,
+        available_food_count: 1,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: 2,
+        name: "Artisan Cakes",
+        slug: "artisan-cakes",
+        parent: 1,
+        parent_name: "Bakery & Desserts",
+        subcategories_count: 0,
+        description: "Limited daily slices",
+        food_count: 2,
+        available_food_count: 2,
+        created_at: "",
+        updated_at: "",
+      },
+    ]);
+    vi.spyOn(services.menuApi, "getCategoryTree").mockResolvedValue([
+      {
+        id: 1,
+        name: "Bakery & Desserts",
+        slug: "bakery-desserts",
+        description: "Fresh baked treats",
+        parent: null,
+        food_count: 1,
+        available_food_count: 1,
+        total_food_count: 3,
+        total_available_food_count: 3,
+        children: [
+          {
+            id: 2,
+            name: "Artisan Cakes",
+            slug: "artisan-cakes",
+            description: "Limited daily slices",
+            parent: 1,
+            food_count: 2,
+            available_food_count: 2,
+            total_food_count: 2,
+            total_available_food_count: 2,
+            children: [],
+          },
+        ],
+      },
+    ]);
+    vi.spyOn(services.menuApi, "getFoods").mockResolvedValue([
+      {
+        id: 201,
+        name: "Belgian Chocolate Cake",
+        description: "Rich ganache",
+        image: null,
+        category: 2,
+        category_name: "Artisan Cakes",
+        price: "8.50",
+        is_available: true,
+        stock_quantity: 0,
+        is_out_of_stock: true,
+        is_featured: false,
+        preparation_time: 5,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: 202,
+        name: "Saffron Pistachio Tart",
+        description: "Handcrafted tart",
+        image: null,
+        category: 2,
+        category_name: "Artisan Cakes",
+        price: "7.00",
+        is_available: true,
+        stock_quantity: 3,
+        is_low_stock: true,
+        is_featured: false,
+        preparation_time: 5,
+        created_at: "",
+        updated_at: "",
+      },
+    ]);
+
+    renderWithProviders(<MenuPage />, ["/menu"]);
+
+    expect(await screen.findByText("Belgian Chocolate Cake")).toBeInTheDocument();
+    expect(screen.getByText("Only 3 left")).toBeInTheDocument();
+    const soldOutBtns = screen.getAllByRole("button", { name: /Sold Out/i });
+    expect(soldOutBtns[0]).toBeDisabled();
+
+    // Clicking parent category reveals DFS sub-category pills
+    await user.click(screen.getByRole("button", { name: /Bakery & Desserts \(3\)/i }));
+    expect(await screen.findByRole("button", { name: /Artisan Cakes \(2\)/i })).toBeInTheDocument();
+  });
+
+  it("applies promo coupon, previews VAT & Dine-In service charge, and passes idempotency_key on CheckoutPage", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "cust-jwt");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockCustomer));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockCustomer);
+    vi.spyOn(services.settingsApi, "getSettings").mockResolvedValue({
+      restaurant_name: "Saffron Lounge",
+      tagline: "Fine Dining",
+      phone: "+8801711000000",
+      email: "hello@saffron.local",
+      address: "Banani, Dhaka",
+      currency_code: "USD",
+      currency_symbol: "$",
+      bin_number: "001234567-0101",
+      vat_percentage: "5.00",
+      service_charge_percentage: "10.00",
+      delivery_fee: "4.00",
+      free_delivery_threshold: "50.00",
+      receipt_footer: "Thank you!",
+    });
+    vi.spyOn(services.cartApi, "getCart").mockResolvedValue({
+      id: 1,
+      total_items: 2,
+      subtotal: "100.00",
+      total_amount: "100.00",
+      has_unavailable_items: false,
+      updated_at: "",
+      items: [
+        {
+          id: 1,
+          food_item: 10,
+          quantity: 2,
+          unit_price: "50.00",
+          subtotal: "100.00",
+          is_available: true,
+          created_at: "",
+          updated_at: "",
+          food_item_detail: {
+            id: 10,
+            name: "Kacchi Platter",
+            description: "",
+            image: null,
+            category: 1,
+            category_name: "Mains",
+            price: "50.00",
+            is_available: true,
+            is_featured: true,
+            preparation_time: 20,
+            created_at: "",
+            updated_at: "",
+          },
+        },
+      ],
+    });
+    vi.spyOn(services.tablesApi, "getTables").mockResolvedValue([]);
+    vi.spyOn(services.ordersApi, "getPaymentMethods").mockResolvedValue([
+      { id: 1, method: "Cash", label: "Cash", is_active: true, display_order: 1, updated_at: "" },
+    ]);
+    vi.spyOn(services.couponsApi, "validateCoupon").mockResolvedValue({
+      valid: true,
+      discount_amount: "20.00",
+      subtotal_after_discount: "80.00",
+      coupon: {
+        id: 1,
+        code: "WELCOME20",
+        description: "20 off",
+        discount_type: "FIXED",
+        discount_value: "20.00",
+        min_order_amount: "50.00",
+        max_discount_amount: null,
+        usage_limit: null,
+        used_count: 0,
+        valid_from: null,
+        valid_until: null,
+        is_active: true,
+        created_at: "",
+        updated_at: "",
+      },
+    });
+    const placeSpy = vi.spyOn(services.ordersApi, "placeOrder").mockResolvedValue({
+      id: 501,
+      order_number: "ORD-20261227-PROMO1",
+      customer: 10,
+      customer_username: "customer",
+      customer_name: "John Doe",
+      customer_email: "customer@saffronlounge.local",
+      customer_phone: "",
+      table: null,
+      table_number: null,
+      order_type: "Dine-In",
+      notes: "",
+      delivery_address: "",
+      subtotal: "100.00",
+      coupon_code: "WELCOME20",
+      discount_amount: "20.00",
+      service_charge_amount: "8.00",
+      vat_amount: "4.40",
+      total_amount: "92.40",
+      status: "Pending",
+      items: [],
+      payment: {
+        id: 1,
+        bill_number: "BILL-1",
+        order: 501,
+        order_number: "ORD-20261227-PROMO1",
+        order_status: "Pending",
+        customer_name: "John Doe",
+        customer_username: "customer",
+        payment_method: "Cash",
+        payment_status: "Pending",
+        amount: "92.40",
+        transaction_reference: "",
+        paid_at: null,
+        created_at: "",
+        updated_at: "",
+      },
+      created_at: "",
+      updated_at: "",
+    });
+
+    renderWithProviders(<CheckoutPage />, ["/checkout"]);
+
+    const promoInput = await screen.findByPlaceholderText(/e.g. WELCOME10/i);
+    await user.type(promoInput, "welcome20");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+
+    // Subtotal 100 - 20 promo = 80 taxable -> +10% service charge ($8.00) -> +5% VAT on 88 ($4.40) = $92.40
+    expect(await screen.findByText("Promo (WELCOME20)")).toBeInTheDocument();
+    expect(screen.getByText("Service Charge (10%)")).toBeInTheDocument();
+    expect(screen.getByText("VAT (5%)")).toBeInTheDocument();
+    expect(screen.getByText("$92.40")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Confirm & Place Order/i }));
+    await waitFor(() => {
+      expect(placeSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          coupon_code: "WELCOME20",
+          idempotency_key: expect.any(String),
+        })
+      );
+    });
+  });
+
+  it("renders Kitchen Display System (AdminKdsPage) 3-column prep board and advances ticket status", async () => {
+    const user = userEvent.setup();
+    const basePayment: Payment = {
+      id: 1,
+      bill_number: "BILL-KDS1",
+      order: 77,
+      order_number: "ORD-KDS-77",
+      order_status: "Confirmed",
+      customer_name: "Table Guest",
+      customer_username: "customer",
+      payment_method: "Cash",
+      payment_status: "Paid",
+      amount: "24.00",
+      transaction_reference: "",
+      paid_at: null,
+      created_at: "2026-12-27T00:00:00Z",
+      updated_at: "2026-12-27T00:00:00Z",
+    };
+    const kdsOrder: Order = {
+      id: 77,
+      order_number: "ORD-KDS-77",
+      customer: 10,
+      customer_username: "customer",
+      customer_name: "Table Guest",
+      customer_email: "guest@saffron.local",
+      customer_phone: "",
+      table: 4,
+      table_number: "T-04",
+      order_type: "Dine-In",
+      notes: "Extra crispy, no cilantro",
+      delivery_address: "",
+      subtotal: "24.00",
+      total_amount: "24.00",
+      status: "Confirmed",
+      items: [
+        {
+          id: 1,
+          food_item: 5,
+          food_name: "Spicy Naga Wings",
+          food_image: null,
+          quantity: 2,
+          unit_price: "12.00",
+          subtotal: "24.00",
+          addons_snapshot: [{ id: 1, name: "Garlic Aioli", price: "0.00" }],
+        },
+      ],
+      payment: {
+        id: 1,
+        bill_number: "BILL-20261228-POSVAR",
+        order: 500,
+        order_number: "ORD-20261228-POSVAR",
+        order_status: "Confirmed",
+        customer_name: "Jamie Chen",
+        customer_username: "staff",
+        payment_method: "Cash",
+        payment_status: "Paid",
+        amount: "19.50",
+        transaction_reference: "POS-VAR1",
+        paid_at: "2026-12-28T10:00:00Z",
+        created_at: "2026-12-28T10:00:00Z",
+        updated_at: "2026-12-28T10:00:00Z",
+      },
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    vi.spyOn(services.ordersApi, "getOrders").mockResolvedValue([kdsOrder]);
+    const advanceSpy = vi
+      .spyOn(services.ordersApi, "updateOrderStatus")
+      .mockResolvedValue({ ...kdsOrder, status: "Preparing" });
+
+    renderWithProviders(<AdminKdsPage />, ["/admin/kds"]);
+
+    expect(await screen.findByText("ORD-KDS-77")).toBeInTheDocument();
+    expect(screen.getByText("Table T-04")).toBeInTheDocument();
+    expect(screen.getByText("Spicy Naga Wings")).toBeInTheDocument();
+    expect(screen.getByText("Extra crispy, no cilantro")).toBeInTheDocument();
+
+    // Tap item to check it off locally as prepped
+    const dishBtn = screen.getByRole("button", { name: /Spicy Naga Wings/i });
+    expect(dishBtn).toHaveAttribute("aria-pressed", "false");
+    await user.click(dishBtn);
+    expect(dishBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("1/1 prepped")).toBeInTheDocument();
+
+    // Toggle Compact rush-hour view
+    const densityBtn = screen.getByRole("button", { name: /Comfortable/i });
+    expect(densityBtn).toHaveAttribute("aria-pressed", "false");
+    await user.click(densityBtn);
+    expect(screen.getByRole("button", { name: /Compact/i })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Quick Search filters tickets by dish/table/order number and restores on clear
+    const searchInput = screen.getByLabelText("Search kitchen tickets");
+    await user.type(searchInput, "NonExistentDish");
+    expect(screen.queryByText("ORD-KDS-77")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear ticket search" }));
+    expect(screen.getByText("ORD-KDS-77")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Start Preparing/i }));
+    await waitFor(() => {
+      expect(advanceSpy).toHaveBeenCalledWith(77, "Preparing");
+    });
+  });
+
+  it("renders AdminCouponsPage and AdminSettingsPage with live receipt preview", async () => {
+    vi.spyOn(services.couponsApi, "getCoupons").mockResolvedValue([
+      {
+        id: 1,
+        code: "EID15",
+        description: "Eid festival special",
+        discount_type: "PERCENTAGE",
+        discount_value: "15.00",
+        min_order_amount: "30.00",
+        max_discount_amount: "10.00",
+        usage_limit: 100,
+        used_count: 12,
+        valid_from: null,
+        valid_until: null,
+        is_active: true,
+        is_currently_valid: true,
+        created_at: "",
+        updated_at: "",
+      },
+    ]);
+    vi.spyOn(services.settingsApi, "getSettings").mockResolvedValue({
+      restaurant_name: "Saffron Lounge Dhaka",
+      tagline: "Authentic Culinary Craft",
+      phone: "+8801700000000",
+      email: "dhaka@saffron.local",
+      address: "Gulshan-2, Dhaka",
+      currency_code: "BDT",
+      currency_symbol: "৳",
+      bin_number: "004455667-0202",
+      vat_percentage: "5.00",
+      service_charge_percentage: "5.00",
+      delivery_fee: "60.00",
+      free_delivery_threshold: "1000.00",
+      receipt_footer: "Mushak-6.3 VAT Included",
+    });
+
+    const couponsView = renderWithProviders(<AdminCouponsPage />, ["/admin/coupons"]);
+    expect(await screen.findByText("EID15")).toBeInTheDocument();
+    expect(screen.getByText("12 / 100")).toBeInTheDocument();
+    couponsView.unmount();
+
+    renderWithProviders(<AdminSettingsPage />, ["/admin/settings"]);
+    expect(await screen.findByDisplayValue("Saffron Lounge Dhaka")).toBeInTheDocument();
+    expect(screen.getByText(/004455667-0202/i)).toBeInTheDocument();
+  });
+
+  it("converts base BDT prices live across BDT, USD, EUR, and GBP and uses Dhaka Bashundhara location", () => {
+    expect(SITE_INFO.address).toContain("Rupayan Shopping Square, Block-G, Basundhara RA, Dhaka - 1229");
+    expect(SITE_INFO.mapsUrl).toContain("Rupayan+Shopping+Square");
+
+    setActiveCurrency({ code: "BDT", symbol: "৳", rate: 1 });
+    expect(formatCurrency(690)).toBe("৳690.00");
+    expect(formatCurrencyAxisTick(2000)).toBe("৳2k");
+
+    setActiveCurrency({ code: "USD", symbol: "$", rate: 0.0082 });
+    expect(formatCurrency(1000)).toBe("$8.20");
+
+    setActiveCurrency({ code: "EUR", symbol: "€", rate: 0.0076 });
+    expect(formatCurrency(1000)).toBe("€7.60");
+
+    setActiveCurrency({ code: "GBP", symbol: "£", rate: 0.0065 });
+    expect(formatCurrency(1000)).toBe("£6.50");
+  });
+
+  it("opens Food Menu Mega-Dropdown with DFS categories/sub-categories, syncs MenuPage on selection, and closes on Escape", async () => {
+    const user = userEvent.setup();
+    const mockTree = [
+      {
+        id: 1,
+        name: "Pizza",
+        slug: "pizza",
+        icon: "pizza",
+        description: "Wood-fired",
+        parent: null,
+        food_count: 0,
+        available_food_count: 0,
+        total_food_count: 6,
+        total_available_food_count: 6,
+        children: [
+          {
+            id: 11,
+            name: "Smoky & Spicy Pizzas",
+            slug: "smoky-spicy-pizzas",
+            icon: "flame",
+            description: "Spicy pies",
+            parent: 1,
+            food_count: 4,
+            available_food_count: 4,
+            total_food_count: 4,
+            total_available_food_count: 4,
+            children: [],
+          },
+        ],
+      },
+      {
+        id: 2,
+        name: "Rice and Meals",
+        slug: "rice-and-meals",
+        icon: "soup",
+        description: "Royal platters",
+        parent: null,
+        food_count: 0,
+        available_food_count: 0,
+        total_food_count: 8,
+        total_available_food_count: 8,
+        children: [
+          {
+            id: 21,
+            name: "Royal Biryani & Kacchi",
+            slug: "royal-biryani-kacchi",
+            icon: "cooking-pot",
+            description: "Old Dhaka Kacchi",
+            parent: 2,
+            food_count: 3,
+            available_food_count: 3,
+            total_food_count: 3,
+            total_available_food_count: 3,
+            children: [],
+          },
+        ],
+      },
+    ];
+
+    vi.spyOn(services.menuApi, "getCategoryTree").mockResolvedValue(mockTree);
+    vi.spyOn(services.menuApi, "getCategories").mockResolvedValue([
+      {
+        id: 1,
+        name: "Pizza",
+        slug: "pizza",
+        parent: null,
+        subcategories_count: 1,
+        description: "Wood-fired",
+        food_count: 0,
+        available_food_count: 0,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: 11,
+        name: "Smoky & Spicy Pizzas",
+        slug: "smoky-spicy-pizzas",
+        parent: 1,
+        parent_name: "Pizza",
+        subcategories_count: 0,
+        description: "Spicy pies",
+        food_count: 4,
+        available_food_count: 4,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: 2,
+        name: "Rice and Meals",
+        slug: "rice-and-meals",
+        parent: null,
+        subcategories_count: 1,
+        description: "Royal platters",
+        food_count: 0,
+        available_food_count: 0,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: 21,
+        name: "Royal Biryani & Kacchi",
+        slug: "royal-biryani-kacchi",
+        parent: 2,
+        parent_name: "Rice and Meals",
+        subcategories_count: 0,
+        description: "Old Dhaka Kacchi",
+        food_count: 3,
+        available_food_count: 3,
+        created_at: "",
+        updated_at: "",
+      },
+    ]);
+    const foodsSpy = vi.spyOn(services.menuApi, "getFoods").mockResolvedValue([]);
+
+    renderWithProviders(
+      <Routes>
+        <Route element={<CustomerLayout />}>
+          <Route path="/menu" element={<MenuPage />} />
+        </Route>
+      </Routes>,
+      ["/menu"]
+    );
+
+    const toggleBtn = screen.getByRole("button", { name: "Browse food categories" });
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
+
+    const megaPanel = await screen.findByRole("region", { name: "Food Menu Categories" });
+    expect(megaPanel).toHaveTextContent("Culinary Stations");
+    expect(megaPanel).toHaveTextContent("14 freshly prepared dishes across 2 categories");
+    expect(await screen.findByRole("link", { name: /Royal Biryani & Kacchi/i })).toBeInTheDocument();
+
+    // Selecting a sub-category from the Mega-Dropdown closes the panel AND re-queries MenuPage
+    await user.click(screen.getByRole("link", { name: /Royal Biryani & Kacchi/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Food Menu Categories" })).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(foodsSpy).toHaveBeenCalledWith(expect.objectContaining({ category: "21" }));
+    });
+
+    // Re-open and verify Escape closes dropdown cleanly
+    await user.click(toggleBtn);
+    expect(await screen.findByRole("region", { name: "Food Menu Categories" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Food Menu Categories" })).not.toBeInTheDocument();
+    });
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("supports Auto Live ExchangeRate-API mode and Manual Custom Rate mode in AdminSettingsPage", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(services.settingsApi, "getSettings").mockResolvedValue({
+      restaurant_name: "Saffron Lounge",
+      tagline: "Bashundhara R/A",
+      phone: "+880 1711-234890",
+      email: "hello@saffronlounge.com",
+      address: "Rupayan Shopping Square, Block-G, Basundhara RA, Dhaka - 1229, Bangladesh",
+      currency_code: "USD",
+      currency_symbol: "$",
+      auto_exchange_rate: true,
+      currency_exchange_rate: "0.008333",
+      bin_number: "004829105-0102",
+      vat_percentage: "5.00",
+      service_charge_percentage: "5.00",
+      delivery_fee: "80.00",
+      free_delivery_threshold: "1500.00",
+      receipt_footer: "Thank you!",
+    });
+    vi.spyOn(services.settingsApi, "getExchangeRates").mockResolvedValue({
+      base_code: "BDT",
+      rates: { BDT: 1, USD: 0.008333, EUR: 0.0077, GBP: 0.0066 },
+      source: "live",
+      cached: true,
+      fetched_at: "2026-12-27T15:00:00Z",
+      provider_updated_at: "Sun, 27 Dec 2026 00:00:01 +0000",
+      attribution: "Rates by ExchangeRate-API",
+      provider_url: "https://www.exchangerate-api.com",
+    });
+    const updateSpy = vi.spyOn(services.settingsApi, "updateSettings").mockResolvedValue({
+      restaurant_name: "Saffron Lounge",
+      tagline: "Bashundhara R/A",
+      phone: "+880 1711-234890",
+      email: "hello@saffronlounge.com",
+      address: "Rupayan Shopping Square, Block-G, Basundhara RA, Dhaka - 1229, Bangladesh",
+      currency_code: "USD",
+      currency_symbol: "$",
+      auto_exchange_rate: false,
+      currency_exchange_rate: "0.008000",
+      bin_number: "004829105-0102",
+      vat_percentage: "5.00",
+      service_charge_percentage: "5.00",
+      delivery_fee: "80.00",
+      free_delivery_threshold: "1500.00",
+      receipt_footer: "Thank you!",
+    });
+
+    renderWithProviders(<AdminSettingsPage />, ["/admin/settings"]);
+
+    // Auto Live API mode shows live conversion and attribution
+    expect(await screen.findByText(/1 USD = ৳120.00 BDT/i)).toBeInTheDocument();
+    expect(screen.getByText(/Rates by ExchangeRate-API/i)).toBeInTheDocument();
+
+    // Switch to Manual Rate mode and enter 1 USD = 125 BDT -> multiplier 0.008000
+    await user.click(screen.getByRole("radio", { name: /Manual Rate/i }));
+    const customInput = await screen.findByPlaceholderText(/e.g. 122.00/i);
+    await user.clear(customInput);
+    await user.type(customInput, "125");
+    expect(screen.getByText(/1 BDT = 0.008000 USD/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Save Restaurant Settings/i }));
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          currency_code: "USD",
+          auto_exchange_rate: false,
+          currency_exchange_rate: "0.008000",
+        })
+      );
+    });
+  });
+
+  it("renders FoodReviewsSection with rating histogram, verified badges, helpful voting, and review creation", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "fake-jwt");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockCustomer));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockCustomer);
+
+    const sampleFood = {
+      id: 1,
+      name: "Old Dhaka Mutton Kacchi Biryani",
+      description: "Fragrant saffron basmati and tender mutton",
+      image: null,
+      category: 1,
+      category_name: "Royal Biryani & Kacchi",
+      price: "690.00",
+      is_available: true,
+      is_featured: true,
+      preparation_time: 25,
+      average_rating: 4.8,
+      review_count: 2,
+      addons: [],
+      created_at: "2026-12-27T00:00:00Z",
+      updated_at: "2026-12-27T00:00:00Z",
+    };
+
+    vi.spyOn(services.menuApi, "getFood").mockResolvedValue(sampleFood);
+    vi.spyOn(services.menuApi, "getFoods").mockResolvedValue([sampleFood]);
+    vi.spyOn(services.reviewsApi, "getFoodReviews").mockResolvedValue({
+      food_id: 1,
+      average_rating: 4.8,
+      review_count: 2,
+      rating_breakdown: { "5": 1, "4": 1, "3": 0, "2": 0, "1": 0 },
+      my_review: null,
+      can_review: true,
+      has_verified_purchase: true,
+      reviews: [
+        {
+          id: 50,
+          food_item: 1,
+          food_name: sampleFood.name,
+          user: 102,
+          user_name: "Oliver Bennett",
+          user_username: "oliver",
+          rating: 5,
+          title: "Authentic Old Dhaka aroma!",
+          comment: "Tender saffron mutton and fluffy rice.",
+          is_verified_purchase: true,
+          is_approved: true,
+          admin_reply: "Thank you so much, Oliver!",
+          admin_replied_at: "2026-12-27T12:00:00Z",
+          helpful_count: 3,
+          is_helpful: false,
+          is_owner: false,
+          created_at: "2026-12-26T10:00:00Z",
+          updated_at: "2026-12-26T10:00:00Z",
+        },
+      ],
+    });
+    const helpfulSpy = vi.spyOn(services.reviewsApi, "toggleHelpful").mockResolvedValue({
+      review_id: 50,
+      helpful_count: 4,
+      is_helpful: true,
+    });
+    const createSpy = vi.spyOn(services.reviewsApi, "createFoodReview").mockResolvedValue({
+      id: 51,
+      food_item: 1,
+      food_name: sampleFood.name,
+      user: mockCustomer.id,
+      user_name: "John Doe",
+      user_username: "customer",
+      rating: 5,
+      title: "Unbeatable flavor",
+      comment: "Best kacchi platter in Bashundhara!",
+      is_verified_purchase: true,
+      is_approved: true,
+      admin_reply: "",
+      admin_replied_at: null,
+      helpful_count: 0,
+      is_helpful: false,
+      is_owner: true,
+      created_at: "2026-12-28T09:00:00Z",
+      updated_at: "2026-12-28T09:00:00Z",
+    });
+
+    const { FoodDetailPage } = await import("../pages/customer/FoodDetailPage");
+    renderWithProviders(
+      <Routes>
+        <Route path="/menu/:id" element={<FoodDetailPage />} />
+      </Routes>,
+      ["/menu/1"]
+    );
+
+    expect(await screen.findByText("Customer Reviews & Ratings")).toBeInTheDocument();
+    expect(await screen.findByText("Authentic Old Dhaka aroma!")).toBeInTheDocument();
+    expect(screen.getByText("Thank you so much, Oliver!")).toBeInTheDocument();
+    expect(screen.getAllByText(/Verified Order/i).length).toBeGreaterThanOrEqual(1);
+
+    // Mark review as helpful
+    await user.click(screen.getByRole("button", { name: /Helpful \(3\)/i }));
+    await waitFor(() => {
+      expect(helpfulSpy).toHaveBeenCalledWith(50);
+    });
+
+    // Open composer and publish new review
+    await user.click(screen.getByRole("button", { name: /Write a Review/i }));
+    await user.type(screen.getByLabelText(/Headline/i), "Unbeatable flavor");
+    await user.type(
+      screen.getByLabelText(/Your Review/i),
+      "Best kacchi platter in Bashundhara!"
+    );
+    await user.click(screen.getByRole("button", { name: "Publish Review" }));
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledWith(1, {
+        rating: 5,
+        title: "Unbeatable flavor",
+        comment: "Best kacchi platter in Bashundhara!",
+      });
+    });
+  });
+
+  it("lets admins moderate visibility and post kitchen replies in AdminReviewsPage", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "fake-admin-jwt");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockAdmin));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockAdmin);
+
+    const mockRev = {
+      id: 88,
+      food_item: 1,
+      food_name: "BBQ Smoked Chicken Pizza",
+      user: 102,
+      user_name: "Oliver Bennett",
+      user_username: "oliver",
+      rating: 4,
+      title: "Great smoky glaze",
+      comment: "Loved the wood-fired crust and smoky toppings.",
+      is_verified_purchase: true,
+      is_approved: true,
+      admin_reply: "",
+      admin_replied_at: null,
+      helpful_count: 2,
+      is_helpful: false,
+      is_owner: false,
+      created_at: "2026-12-27T10:00:00Z",
+      updated_at: "2026-12-27T10:00:00Z",
+    };
+
+    vi.spyOn(services.reviewsApi, "listReviews").mockResolvedValue([mockRev]);
+    const updateSpy = vi
+      .spyOn(services.reviewsApi, "updateReview")
+      .mockResolvedValue({ ...mockRev, admin_reply: "Thanks Oliver!" });
+
+    const { AdminReviewsPage } = await import("../pages/admin/AdminReviewsPage");
+    renderWithProviders(<AdminReviewsPage />, ["/admin/reviews"]);
+
+    expect(await screen.findByText("BBQ Smoked Chicken Pizza")).toBeInTheDocument();
+    expect(screen.getByText("Great smoky glaze")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Reply to review by Oliver Bennett/i }));
+    const replyDialog = await screen.findByRole("dialog", { name: "Official Kitchen Reply" });
+    expect(replyDialog).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Saffron Lounge Response"), "Thanks Oliver!");
+    await user.click(screen.getByRole("button", { name: "Save Reply" }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(88, { admin_reply: "Thanks Oliver!" });
+    });
+  });
+
+  it("lets customers select dish variations on FoodDetailPage, updates price live, and passes variationId to cart", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "fake-jwt");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockCustomer));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockCustomer);
+
+    const pizzaWithVariations = {
+      id: 201,
+      name: "BBQ Smoked Chicken Pizza",
+      description: "Wood-fired artisan pizza",
+      image: null,
+      category: 1,
+      category_name: "Smoky & Spicy Pizzas",
+      price: "14.00",
+      is_available: true,
+      is_featured: true,
+      preparation_time: 20,
+      variations: [
+        { id: 11, name: 'Regular (8")', price: "10.00", is_default: false, is_available: true, display_order: 0 },
+        { id: 12, name: 'Medium (10")', price: "14.00", is_default: true, is_available: true, display_order: 1 },
+        { id: 13, name: 'Large (12")', price: "19.50", is_default: false, is_available: true, display_order: 2 },
+      ],
+      addons: [
+        { id: 101, name: "Extra Mozzarella Cheese", price: "2.00", is_available: true },
+      ],
+      created_at: "2026-12-28T00:00:00Z",
+      updated_at: "2026-12-28T00:00:00Z",
+    };
+
+    vi.spyOn(services.menuApi, "getFood").mockResolvedValue(pizzaWithVariations);
+    vi.spyOn(services.menuApi, "getFoods").mockResolvedValue([pizzaWithVariations]);
+    vi.spyOn(services.reviewsApi, "getFoodReviews").mockResolvedValue({
+      food_id: 201,
+      average_rating: null,
+      review_count: 0,
+      rating_breakdown: { "5": 0, "4": 0, "3": 0, "2": 0, "1": 0 },
+      my_review: null,
+      can_review: true,
+      has_verified_purchase: false,
+      reviews: [],
+    });
+    const addSpy = vi.spyOn(services.cartApi, "addItem").mockResolvedValue({
+      id: 1,
+      items: [],
+      total_items: 1,
+      subtotal: "21.50",
+      total_amount: "21.50",
+      has_unavailable_items: false,
+      updated_at: "2026-12-28T00:00:00Z",
+    });
+
+    const { FoodDetailPage } = await import("../pages/customer/FoodDetailPage");
+    renderWithProviders(
+      <Routes>
+        <Route path="/menu/:id" element={<FoodDetailPage />} />
+      </Routes>,
+      ["/menu/201"]
+    );
+
+    expect(await screen.findByText(/Choose Size \/ Portion/i)).toBeInTheDocument();
+    const medBtn = screen.getByRole("radio", { name: /Medium \(10"\)/i });
+    const largeBtn = screen.getByRole("radio", { name: /Large \(12"\)/i });
+    expect(medBtn).toHaveAttribute("aria-checked", "true");
+
+    await user.click(largeBtn);
+    expect(largeBtn).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByLabelText(/Extra Mozzarella Cheese/i));
+    expect(screen.getByText("$21.50")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Add to Shopping Cart/i }));
+    await waitFor(() => {
+      expect(addSpy).toHaveBeenCalledWith(201, 1, [101], 13);
+    });
+  });
+
+  it("lets staff pick a dish variation in AdminPosPage and submits variation_id", async () => {
+    const user = userEvent.setup();
+    const staffUser: User = {
+      ...mockAdmin,
+      id: 2,
+      username: "staff",
+      email: "staff@saffronlounge.local",
+      first_name: "Jamie",
+      last_name: "Chen",
+      role: "STAFF",
+    };
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "fake-staff-jwt");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(staffUser));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(staffUser);
+    vi.spyOn(services.menuApi, "getCategories").mockResolvedValue([
+      {
+        id: 1,
+        name: "Pizza",
+        slug: "pizza",
+        description: "Wood-fired",
+        food_count: 1,
+        available_food_count: 1,
+        created_at: "",
+        updated_at: "",
+      },
+    ]);
+    vi.spyOn(services.menuApi, "getFoods").mockResolvedValue([
+      {
+        id: 201,
+        name: "BBQ Smoked Chicken Pizza",
+        description: "Wood-fired artisan pizza",
+        image: null,
+        category: 1,
+        category_name: "Pizza",
+        price: "14.00",
+        is_available: true,
+        is_featured: true,
+        preparation_time: 20,
+        variations: [
+          { id: 11, name: 'Regular (8")', price: "10.00", is_default: true, is_available: true, display_order: 0 },
+          { id: 13, name: 'Large (12")', price: "19.50", is_default: false, is_available: true, display_order: 1 },
+        ],
+        addons: [],
+        created_at: "",
+        updated_at: "",
+      },
+    ]);
+    vi.spyOn(services.tablesApi, "getTables").mockResolvedValue([]);
+    vi.spyOn(services.ordersApi, "getPaymentMethods").mockResolvedValue([
+      { id: 1, method: "Cash", label: "Cash", is_active: true, display_order: 1, updated_at: "" },
+    ]);
+    const posSpy = vi.spyOn(services.ordersApi, "createPosOrder").mockResolvedValue({
+      id: 500,
+      order_number: "ORD-20261228-POSVAR",
+      customer: 2,
+      customer_username: "staff",
+      customer_name: "Jamie Chen",
+      customer_email: "staff@saffronlounge.local",
+      customer_phone: "",
+      table: null,
+      table_number: null,
+      order_type: "Takeaway",
+      notes: "",
+      delivery_address: "",
+      subtotal: "19.50",
+      total_amount: "19.50",
+      status: "Confirmed",
+      items: [
+        {
+          id: 1,
+          food_item: 201,
+          food_name: "BBQ Smoked Chicken Pizza",
+          food_image: null,
+          variation_name: 'Large (12")',
+          variation_price: "19.50",
+          quantity: 1,
+          unit_price: "19.50",
+          subtotal: "19.50",
+          addons_snapshot: [],
+        },
+      ],
+      payment: {
+        id: 1,
+        bill_number: "BILL-20261228-POSVAR",
+        order: 500,
+        order_number: "ORD-20261228-POSVAR",
+        order_status: "Confirmed",
+        customer_name: "Jamie Chen",
+        customer_username: "staff",
+        payment_method: "Cash",
+        payment_status: "Paid",
+        amount: "19.50",
+        transaction_reference: "POS-VAR1",
+        paid_at: "2026-12-28T10:00:00Z",
+        created_at: "2026-12-28T10:00:00Z",
+        updated_at: "2026-12-28T10:00:00Z",
+      },
+      created_at: "2026-12-28T10:00:00Z",
+      updated_at: "2026-12-28T10:00:00Z",
+      pos_meta: {
+        cashier_name: "Jamie Chen",
+        guest_name: "",
+        guest_phone: "",
+        discount_percent: "0.00",
+        discount_amount: "0.00",
+        cash_received: null,
+        change_due: null,
+      },
+    });
+
+    const { AdminPosPage } = await import("../pages/admin/AdminPosPage");
+    renderWithProviders(<AdminPosPage />, ["/admin/pos"]);
+
+    const dishCards = await screen.findAllByText("BBQ Smoked Chicken Pizza");
+    expect(dishCards.length).toBeGreaterThanOrEqual(1);
+    await user.click(dishCards[dishCards.length - 1]);
+
+    const customModal = await screen.findByRole("dialog", { name: /Customize BBQ Smoked Chicken Pizza/i });
+    expect(customModal).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: /Large \(12"\)/i }));
+    await user.click(screen.getByRole("button", { name: /Add to Ticket/i }));
+
+    // Switch to Takeaway and submit
+    await user.click(screen.getByRole("button", { name: /Takeaway/i }));
+    await user.click(screen.getByRole("button", { name: /Charge/i }));
+
+    await waitFor(() => {
+      expect(posSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          items: [
+            expect.objectContaining({
+              food_item: 201,
+              variation_id: 13,
+              quantity: 1,
+            }),
+          ],
+        })
+      );
+    });
+  });
+
+  it("balances featured dishes across root categories while honoring admin curation and availability", () => {
+    const categories = [
+      { id: 1, name: "Pizza", slug: "pizza", parent: null, description: "", food_count: 0, available_food_count: 0, created_at: "", updated_at: "" },
+      { id: 11, name: "Wood-Fired Classics", slug: "wood-fired", parent: 1, description: "", food_count: 2, available_food_count: 2, created_at: "", updated_at: "" },
+      { id: 12, name: "Smoky Pizzas", slug: "smoky-pizzas", parent: 1, description: "", food_count: 3, available_food_count: 3, created_at: "", updated_at: "" },
+      { id: 2, name: "Desserts", slug: "desserts", parent: null, description: "", food_count: 1, available_food_count: 1, created_at: "", updated_at: "" },
+      { id: 3, name: "Drinks", slug: "drinks", parent: null, description: "", food_count: 1, available_food_count: 1, created_at: "", updated_at: "" },
+    ];
+
+    const makeFood = (
+      id: number,
+      name: string,
+      category: number,
+      overrides: Partial<import("../types").FoodItem> = {}
+    ): import("../types").FoodItem => ({
+      id,
+      name,
+      description: "",
+      image: null,
+      category,
+      category_name: "Cat",
+      price: "500.00",
+      is_available: true,
+      is_out_of_stock: false,
+      is_featured: true,
+      preparation_time: 15,
+      average_rating: 4.5,
+      review_count: 3,
+      created_at: "",
+      updated_at: "",
+      ...overrides,
+    });
+
+    // 1. Strictly honors admin selection when fewer than limit are featured (never pulls non-featured items)
+    const sparse = [
+      makeFood(1, "Margherita", 11, { is_featured: true }),
+      makeFood(2, "Sparkler", 3, { is_featured: true }),
+      makeFood(3, "Unfeatured Burger", 2, { is_featured: false }),
+    ];
+    expect(selectBalancedFeaturedFoods(sparse, categories, 9).map((f) => f.name)).toEqual([
+      "Margherita",
+      "Sparkler",
+    ]);
+
+    // 2. When admin features more than limit (e.g. 4 pizzas across 2 subcategories + dessert + drink),
+    // round-robin interleaving prevents pizzas from crowding out dessert & drink and skips unavailable items first
+    const crowded = [
+      makeFood(1, "Pizza A", 11, { average_rating: 4.9 }),
+      makeFood(2, "Pizza B", 11, { average_rating: 4.8 }),
+      makeFood(3, "Pizza C", 12, { average_rating: 4.7 }),
+      makeFood(4, "Pizza D", 12, { average_rating: 4.6 }),
+      makeFood(5, "Warm Lava Cake", 2, { average_rating: 4.9 }),
+      makeFood(6, "Mango Sparkler", 3, { average_rating: 4.7 }),
+      makeFood(7, "Sold Out Cake", 2, { is_out_of_stock: true, average_rating: 5.0 }),
+    ];
+    const picked = selectBalancedFeaturedFoods(crowded, categories, 4);
+    expect(picked.map((f) => f.name)).toEqual([
+      "Pizza A",
+      "Warm Lava Cake",
+      "Mango Sparkler",
+      "Pizza B",
+    ]);
+    expect(picked.some((f) => f.name === "Sold Out Cake")).toBe(false);
+  });
+
+  it("computes hybrid dish & variation discounts without double-stacking and renders storefront offer UI", async () => {
+    // 1. Pure pricing helper: variation sale_price overrides dish-level discount (never double-stacks)
+    expect(
+      previewHybridDiscountPrice({
+        regularPrice: 1000,
+        discountType: "PERCENTAGE",
+        discountValue: 15,
+      })
+    ).toEqual({ effectivePrice: 850, savedAmount: 150, discountPct: 15, source: "dish" });
+
+    expect(
+      previewHybridDiscountPrice({
+        regularPrice: 1000,
+        discountType: "PERCENTAGE",
+        discountValue: 15,
+        variationSalePrice: 700,
+      })
+    ).toEqual({ effectivePrice: 700, savedAmount: 300, discountPct: 30, source: "override" });
+
+    const user = userEvent.setup();
+    const discountedFood: import("../types").FoodItem = {
+      id: 701,
+      name: "Old Dhaka Mutton Kacchi Biryani",
+      description: "<p>Royal aromatic kacchi</p>",
+      image: null,
+      category: 1,
+      category_name: "Royal Biryani & Kacchi",
+      price: "690.00",
+      discount_type: "NONE",
+      discount_value: "0.00",
+      effective_price: "690.00",
+      is_dish_discount_active: false,
+      has_active_discount: true,
+      max_discount_percentage: 16,
+      discount_badge: "Up to 16% OFF",
+      is_available: true,
+      is_featured: true,
+      preparation_time: 25,
+      variations: [
+        {
+          id: 901,
+          name: "Half (1:1)",
+          price: "690.00",
+          sale_price: null,
+          effective_price: "690.00",
+          has_discount: false,
+          discount_percentage: 0,
+          is_default: true,
+          is_available: true,
+          display_order: 0,
+        },
+        {
+          id: 902,
+          name: "Family Platter (1:4)",
+          price: "2380.00",
+          sale_price: "1990.00",
+          effective_price: "1990.00",
+          has_discount: true,
+          discount_percentage: 16,
+          is_default: false,
+          is_available: true,
+          display_order: 1,
+        },
+      ],
+      addons: [],
+      created_at: "2026-12-28T00:00:00Z",
+      updated_at: "2026-12-28T00:00:00Z",
+    };
+
+    vi.spyOn(services.menuApi, "getCategories").mockResolvedValue([]);
+    const getFoodsSpy = vi
+      .spyOn(services.menuApi, "getFoods")
+      .mockResolvedValue([discountedFood]);
+    vi.spyOn(services.menuApi, "getFood").mockResolvedValue(discountedFood);
+    vi.spyOn(services.reviewsApi, "getFoodReviews").mockResolvedValue({
+      food_id: 701,
+      average_rating: 4.8,
+      review_count: 1,
+      rating_breakdown: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 },
+      my_review: null,
+      can_review: false,
+      has_verified_purchase: false,
+      reviews: [],
+    });
+
+    // 2. MenuPage renders badge and toggles ?on_sale=true via "On Offer" button
+    const { unmount } = renderWithProviders(<MenuPage />, ["/menu"]);
+    expect(await screen.findByText("Up to 16% OFF")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /On Offer/i }));
+    await waitFor(() => {
+      expect(getFoodsSpy).toHaveBeenCalledWith(expect.objectContaining({ on_sale: true }));
+    });
+    unmount();
+
+    // 3. FoodDetailPage dynamically updates savings pill when selecting discounted variation
+    renderWithProviders(
+      <Routes>
+        <Route path="/menu/:id" element={<FoodDetailPage />} />
+      </Routes>,
+      ["/menu/701"]
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Old Dhaka Mutton Kacchi Biryani" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Save \$390\.00/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: /Family Platter \(1:4\)/i }));
+    expect(await screen.findByText(/Save \$390\.00/i)).toBeInTheDocument();
+    expect(screen.getByText("16% OFF")).toBeInTheDocument();
+  });
+
+  it("displays copyable Stripe test card and bKash sandbox wallet credentials on CheckoutPage", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "cust-token");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockCustomer));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockCustomer);
+    vi.spyOn(services.cartApi, "getCart").mockResolvedValue({
+      id: 1,
+      total_items: 1,
+      subtotal: "850.00",
+      total_amount: "850.00",
+      has_unavailable_items: false,
+      updated_at: "2026-12-28T00:00:00Z",
+      items: [
+        {
+          id: 1,
+          food_item: 2,
+          quantity: 1,
+          unit_price: "850.00",
+          subtotal: "850.00",
+          is_available: true,
+          created_at: "2026-12-28T00:00:00Z",
+          updated_at: "2026-12-28T00:00:00Z",
+          food_item_detail: {
+            id: 2,
+            name: "BBQ Smoked Chicken Pizza",
+            description: "",
+            image: null,
+            category: 1,
+            category_name: "Pizza",
+            price: "850.00",
+            is_available: true,
+            is_featured: true,
+            preparation_time: 20,
+            created_at: "2026-12-28T00:00:00Z",
+            updated_at: "2026-12-28T00:00:00Z",
+          },
+        },
+      ],
+    });
+    vi.spyOn(services.tablesApi, "getTables").mockResolvedValue([]);
+    vi.spyOn(services.ordersApi, "getPaymentMethods").mockResolvedValue([
+      { id: 1, method: "Stripe", label: "Stripe", is_active: true, display_order: 1, updated_at: "" },
+      { id: 2, method: "bKash", label: "bKash", is_active: true, display_order: 2, updated_at: "" },
+      { id: 3, method: "Cash", label: "Cash", is_active: true, display_order: 3, updated_at: "" },
+    ]);
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    renderWithProviders(<CheckoutPage />, ["/checkout"]);
+
+    // Stripe is active by default — shows test card details & copies raw card number
+    expect(await screen.findByText("4242 4242 4242 4242")).toBeInTheDocument();
+    expect(screen.getByText("12/28")).toBeInTheDocument();
+    expect(screen.getByText("424")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Copy Test Card Number/i }));
+    expect(writeText).toHaveBeenCalledWith("4242424242424242");
+
+    // Switch to bKash — shows sandbox wallet number, OTP, and PIN
+    await user.click(screen.getByRole("button", { name: /bKash/i }));
+    expect(await screen.findByText("01770618575")).toBeInTheDocument();
+    expect(screen.getByText("123456")).toBeInTheDocument();
+    expect(screen.getByText("12121")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Copy Test bKash Wallet Number/i }));
+    expect(writeText).toHaveBeenCalledWith("01770618575");
+  });
+
+  it("renders Public Demo Mode banner in AdminLayout and protects branding inputs in AdminSettingsPage when demo_mode is active", async () => {
+    localStorage.setItem(TOKEN_KEYS.ACCESS, "admin-token");
+    localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(mockAdmin));
+    vi.spyOn(services.authApi, "getProfile").mockResolvedValue(mockAdmin);
+    vi.spyOn(services.ordersApi, "getOrders").mockResolvedValue([]);
+    vi.spyOn(services.settingsApi, "getSettings").mockResolvedValue({
+      restaurant_name: "Saffron Lounge",
+      tagline: "Artisan Kitchen",
+      phone: "+880 1711-234890",
+      email: "hello@saffronlounge.com",
+      address: "Rupayan Shopping Square, Dhaka",
+      currency_code: "BDT",
+      currency_symbol: "৳",
+      auto_exchange_rate: true,
+      currency_exchange_rate: "1.000000",
+      bin_number: "004829105-0102",
+      vat_percentage: "5.00",
+      service_charge_percentage: "5.00",
+      delivery_fee: "80.00",
+      free_delivery_threshold: "1500.00",
+      receipt_footer: "Thank you!",
+      demo_mode: true,
+      demo_reset_interval_hours: 6,
+    });
+    vi.spyOn(services.settingsApi, "getExchangeRates").mockResolvedValue({
+      base_code: "BDT",
+      rates: { BDT: 1, USD: 0.0082 },
+      source: "fallback",
+      cached: false,
+      fetched_at: "2026-12-28T00:00:00Z",
+      provider_updated_at: null,
+      attribution: "ExchangeRate-API",
+      provider_url: "https://www.exchangerate-api.com",
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+        </Route>
+      </Routes>,
+      ["/admin/settings"]
+    );
+
+    expect(await screen.findByText("Public Demo Mode")).toBeInTheDocument();
+    expect(screen.getByText(/Auto-resets every 6h/i)).toBeInTheDocument();
+    expect(screen.getByText("Protected in Demo Mode")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Saffron Lounge")).toBeDisabled();
+    expect(screen.getByDisplayValue("004829105-0102")).toBeDisabled();
   });
 });

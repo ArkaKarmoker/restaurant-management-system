@@ -2,12 +2,20 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from menu.models import Category, FoodItem
 from tables.models import RestaurantTable
 
 User = get_user_model()
+
+
+@pytest.fixture(autouse=True)
+def clear_django_cache():
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture

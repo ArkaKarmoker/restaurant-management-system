@@ -151,13 +151,13 @@ class TestAuthenticationAndRBAC:
         api_client.force_authenticate(user=users["alice"])
         assert api_client.get("/api/dashboard/").status_code == 403
         assert api_client.get("/api/reports/sales/").status_code == 403
-        assert api_client.get("/api/customers/").status_code == 403
+        assert api_client.get("/api/users/").status_code == 403
         assert api_client.get("/api/payments/").status_code == 403
 
     def test_admin_cannot_deactivate_self(self, api_client, users):
         api_client.force_authenticate(user=users["admin"])
         res = api_client.patch(
-            f"/api/customers/{users['admin'].id}/",
+            f"/api/users/{users['admin'].id}/",
             {"is_active": False},
             format="json",
         )
@@ -169,7 +169,7 @@ class TestAuthenticationAndRBAC:
 
         # Duplicate email rejected cleanly with 400
         dup_res = api_client.patch(
-            f"/api/customers/{bob.id}/",
+            f"/api/users/{bob.id}/",
             {"email": users["alice"].email},
             format="json",
         )
@@ -177,7 +177,7 @@ class TestAuthenticationAndRBAC:
 
         # Admin updates customer profile details
         upd_res = api_client.patch(
-            f"/api/customers/{bob.id}/",
+            f"/api/users/{bob.id}/",
             {"first_name": "Robert", "phone": "+1-555-9999", "address": "100 Harbor Way"},
             format="json",
         )
@@ -186,12 +186,109 @@ class TestAuthenticationAndRBAC:
         assert upd_res.data["phone"] == "+1-555-9999"
 
         # Self-delete blocked, non-self customer delete succeeds
-        self_del = api_client.delete(f"/api/customers/{users['admin'].id}/")
+        self_del = api_client.delete(f"/api/users/{users['admin'].id}/")
         assert self_del.status_code == 400
 
-        del_res = api_client.delete(f"/api/customers/{bob.id}/")
+        del_res = api_client.delete(f"/api/users/{bob.id}/")
         assert del_res.status_code == 204
         assert not User.objects.filter(pk=bob.id).exists()
+
+    def test_admin_can_change_user_password_with_policy_and_token_revocation(
+        self, api_client, users
+    ):
+        from rest_framework_simplejwt.tokens import RefreshToken
+
+        bob = users["bob"]
+        admin = users["admin"]
+        url = f"/api/users/{bob.id}/set-password/"
+
+        # Non-admins (staff and customer) are blocked with 403
+        for non_admin in (users["staff"], users["alice"]):
+            api_client.force_authenticate(user=non_admin)
+            assert (
+                api_client.post(
+                    url,
+                    {"new_password": "StrongPass@2026", "confirm_password": "StrongPass@2026"},
+                    format="json",
+                ).status_code
+                == 403
+            )
+
+        api_client.force_authenticate(user=admin)
+
+        # POST /api/users/ (create) remains disallowed (405)
+        assert api_client.post("/api/users/", {"username": "nope"}, format="json").status_code == 405
+
+        # Weak password & mismatched confirm_password rejected with 400
+        assert (
+            api_client.post(
+                url, {"new_password": "123", "confirm_password": "123"}, format="json"
+            ).status_code
+            == 400
+        )
+        assert (
+            api_client.post(
+                url,
+                {"new_password": "StrongPass@2026", "confirm_password": "Different@2026"},
+                format="json",
+            ).status_code
+            == 400
+        )
+
+        # Issue an active refresh token for Bob before admin resets password
+        bob_refresh = str(RefreshToken.for_user(bob))
+
+        ok_res = api_client.post(
+            url,
+            {"new_password": "NewSecurePass@2026", "confirm_password": "NewSecurePass@2026"},
+            format="json",
+        )
+        assert ok_res.status_code == 200
+        assert ok_res.data["message"] == "Password updated successfully."
+        assert ok_res.data["user_id"] == bob.id
+        assert ok_res.data["username"] == bob.username
+        assert ok_res.data["sessions_revoked"] >= 1
+
+        # Bob's old refresh token is now blacklisted; old password fails; new password works
+        api_client.force_authenticate(user=None)
+        assert (
+            api_client.post(
+                "/api/token/refresh/", {"refresh": bob_refresh}, format="json"
+            ).status_code
+            == 401
+        )
+        assert (
+            api_client.post(
+                "/api/login/", {"username": bob.username, "password": "Customer@1234"}, format="json"
+            ).status_code
+            == 401
+        )
+        assert (
+            api_client.post(
+                "/api/login/",
+                {"username": bob.username, "password": "NewSecurePass@2026"},
+                format="json",
+            ).status_code
+            == 200
+        )
+
+        # Admin resetting own password succeeds without revoking own refresh tokens
+        admin_refresh = str(RefreshToken.for_user(admin))
+        api_client.force_authenticate(user=admin)
+        self_res = api_client.post(
+            f"/api/users/{admin.id}/set-password/",
+            {"new_password": "AdminRotated@2026"},
+            format="json",
+        )
+        assert self_res.status_code == 200
+        assert self_res.data["sessions_revoked"] == 0
+        api_client.force_authenticate(user=None)
+        assert (
+            api_client.post(
+                "/api/token/refresh/", {"refresh": admin_refresh}, format="json"
+            ).status_code
+            == 200
+        )
 
 
 @pytest.mark.django_db
@@ -622,7 +719,7 @@ class TestCartOrdersPaymentsAndBusinessRules:
         assert catalog["sold_out"].is_available is True
 
         # Customer bulk status: Staff blocked, admin cannot deactivate own account in batch
-        cust_url = "/api/customers/bulk-status/"
+        cust_url = "/api/users/bulk-status/"
         api_client.force_authenticate(user=users["staff"])
         assert (
             api_client.patch(

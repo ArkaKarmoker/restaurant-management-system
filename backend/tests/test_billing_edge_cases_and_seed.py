@@ -151,12 +151,38 @@ class TestBillingEdgeCasesAndSeeding:
             for restricted in ("beef", "pork", "bacon", "wagyu", "pepperoni"):
                 assert restricted not in combined
 
-        featured_images = list(
-            FoodItem.objects.filter(is_featured=True).values_list("image", flat=True)
+        featured_qs = FoodItem.objects.filter(is_featured=True).select_related(
+            "category__parent"
         )
-        assert len(featured_images) >= 9
+        featured_images = list(featured_qs.values_list("image", flat=True))
+        assert len(featured_images) == 9
         assert all(img and img.endswith(".jpg") for img in featured_images)
         assert not FoodItem.objects.filter(image__iendswith=".png").exists()
+        featured_root_cats = {
+            (f.category.parent.name if f.category.parent else f.category.name)
+            for f in featured_qs
+        }
+        assert featured_root_cats == {
+            "Pizza",
+            "Burger",
+            "Fast Food",
+            "Rice and Meals",
+            "Drinks",
+            "Desserts",
+        }
+        # Seeded hybrid offers cover dish-level %/fixed, timed schedules, expired campaign,
+        # variation sale_price overrides, paused add-ons, POS walk-ins, and order discount snapshots
+        assert FoodItem.objects.exclude(discount_type=FoodItem.DiscountType.NONE).count() >= 5
+        assert FoodItem.objects.filter(discount_ends_at__isnull=False).count() >= 3
+        from menu.models import FoodAddOn, FoodVariation
+        from orders.models import OrderItem
+
+        assert FoodVariation.objects.filter(sale_price__isnull=False).count() >= 5
+        assert FoodAddOn.objects.filter(is_available=False).exists()
+        assert OrderItem.objects.filter(item_discount_amount__gt=0).count() >= 15
+        assert Order.objects.filter(notes__contains="[POS Guest:").count() >= 3
+        assert OrderItem.objects.filter(variation_name='Large (12")').exists()
+        assert OrderItem.objects.filter(variation_name="Family Platter (1:4)").exists()
 
         call_command("seed_demo_data")
         assert Order.objects.count() == first_orders_count

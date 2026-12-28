@@ -30,6 +30,7 @@ import {
   ADMIN_SECONDARY_ACTION_CLASS,
   AdminPageHeader,
 } from "../../components/ui/AdminPageHeader";
+import { InlineDivider } from "../../components/ui/InlineDivider";
 import { AdminDashboardSkeleton } from "../../components/ui/Skeleton";
 import {
   CHART_AREA_CURSOR,
@@ -109,7 +110,13 @@ export const AdminDashboardPage: React.FC = () => {
     {
       title: "Total Orders",
       value: stats.total_orders,
-      sub: `${stats.pending_orders} active • ${stats.completed_orders} completed`,
+      sub: (
+        <span className="inline-flex items-center gap-1.5">
+          <span>{stats.pending_orders} active</span>
+          <InlineDivider size="xs" />
+          <span>{stats.completed_orders} completed</span>
+        </span>
+      ),
       icon: ShoppingBag,
       color: "bg-brand-50 text-brand-600",
     },

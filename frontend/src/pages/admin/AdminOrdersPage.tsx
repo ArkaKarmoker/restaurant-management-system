@@ -10,7 +10,9 @@ import { AdminPageHeader } from "../../components/ui/AdminPageHeader";
 import { Button } from "../../components/ui/Button";
 import { BulkActionBar } from "../../components/ui/BulkActionBar";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { InlineDivider } from "../../components/ui/InlineDivider";
 import { ConfirmDialog, Modal } from "../../components/ui/Modal";
+import { RowActionButton } from "../../components/ui/RowActionButton";
 import { AdminTableSkeleton } from "../../components/ui/Skeleton";
 import {
   Table,
@@ -318,7 +320,12 @@ export const AdminOrdersPage: React.FC = () => {
                       </Link>
                       <p className="text-xs text-slate-500 mt-0.5 whitespace-nowrap">
                         {order.order_type}
-                        {order.table_number ? ` • ${order.table_number}` : ""}
+                        {order.table_number && (
+                          <>
+                            <InlineDivider size="xs" spaced />
+                            {order.table_number}
+                          </>
+                        )}
                       </p>
                       <p className="text-[11px] text-slate-400 whitespace-nowrap">
                         {formatDate(order.created_at)} {formatTime(order.created_at)}
@@ -359,14 +366,6 @@ export const AdminOrdersPage: React.FC = () => {
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          aria-label={`View ${order.order_number}`}
-                          onClick={() => setViewTarget(order)}
-                        >
-                          <Eye className="h-3.5 w-3.5" /> View
-                        </Button>
                         <SelectDropdown
                           value={order.status}
                           disabled={isFinal || statusMutation.isPending}
@@ -385,6 +384,13 @@ export const AdminOrdersPage: React.FC = () => {
                             disabled: order.status === "Completed" && st === "Cancelled",
                           }))}
                         />
+                        <RowActionButton
+                          label="View Order"
+                          ariaLabel={`View ${order.order_number}`}
+                          onClick={() => setViewTarget(order)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </RowActionButton>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -436,8 +442,14 @@ export const AdminOrdersPage: React.FC = () => {
                 </p>
                 <p className="text-xs font-medium text-slate-500 mt-0.5">
                   {viewTarget.order_type}
-                  {viewTarget.table_number ? ` • Table ${viewTarget.table_number}` : ""} • Placed{" "}
-                  {formatDateTime(viewTarget.created_at)}
+                  {viewTarget.table_number && (
+                    <>
+                      <InlineDivider size="xs" spaced />
+                      Table {viewTarget.table_number}
+                    </>
+                  )}
+                  <InlineDivider size="xs" spaced />
+                  Placed {formatDateTime(viewTarget.created_at)}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -520,6 +532,11 @@ export const AdminOrdersPage: React.FC = () => {
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-900 truncate">
                         {item.quantity} &times; {item.food_name}
+                        {item.variation_name && (
+                          <span className="ml-1.5 inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 align-middle">
+                            {item.variation_name}
+                          </span>
+                        )}
                       </p>
                       <p className="text-xs text-slate-500">
                         {formatCurrency(item.unit_price)} each

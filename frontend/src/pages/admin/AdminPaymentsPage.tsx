@@ -3,15 +3,17 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CreditCard, ExternalLink, Eye, Receipt, RotateCcw, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
-import { adminApi } from "../../api/services";
+import { adminApi, ordersApi } from "../../api/services";
 import { PAYMENT_METHOD_OPTIONS } from "../../constants/site";
 import { EmptyState } from "../../components/StateViews";
 import { OrderStatusBadge, PaymentStatusBadge } from "../../components/StatusBadge";
 import { AdminPageHeader } from "../../components/ui/AdminPageHeader";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
+import { RowActionButton } from "../../components/ui/RowActionButton";
 import { AdminTableSkeleton } from "../../components/ui/Skeleton";
 import { StatCard } from "../../components/ui/StatCard";
+import { SimpleTooltip } from "../../components/ui/tooltip";
 import {
   Table,
   TableBody,
@@ -59,6 +61,24 @@ export const AdminPaymentsPage: React.FC = () => {
   const [methodFilter, setMethodFilter] = useState<PaymentMethod | "">("");
   const [search, setSearch] = useState("");
   const [viewTarget, setViewTarget] = useState<Payment | null>(null);
+
+  const { data: paymentMethods = [] } = useQuery({
+    queryKey: ["payment-methods"],
+    queryFn: ordersApi.getPaymentMethods,
+  });
+
+  const toggleMethodMutation = useMutation({
+    mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) =>
+      adminApi.updatePaymentMethod(id, { is_active }),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ["payment-methods"] });
+      toast.success(
+        `${updated.label} is now ${updated.is_active ? "Active" : "Inactive"} for customer checkout.`
+      );
+    },
+  });
+
+  const activeMethodCount = paymentMethods.filter((m) => m.is_active).length;
 
   const { data: payments = [], isLoading } = useQuery({
     queryKey: ["payments", { statusFilter, methodFilter, search }],
@@ -128,6 +148,84 @@ export const AdminPaymentsPage: React.FC = () => {
         />
       </div>
 
+      {paymentMethods.length > 0 && (
+        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Checkout Payment Methods
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Toggle which payment gateways and options customers can use at checkout
+              </p>
+            </div>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+              {activeMethodCount} of {paymentMethods.length} Active
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {paymentMethods.map((cfg) => {
+              const isLastActive = cfg.is_active && activeMethodCount <= 1;
+              return (
+                <div
+                  key={cfg.id}
+                  className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 transition ${
+                    cfg.is_active
+                      ? "border-emerald-200 bg-emerald-50/40"
+                      : "border-slate-200 bg-slate-50/70 opacity-80"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 truncate">
+                      {cfg.label}
+                    </p>
+                    <p
+                      className={`text-[11px] font-semibold mt-0.5 ${
+                        cfg.is_active ? "text-emerald-700" : "text-slate-500"
+                      }`}
+                    >
+                      {cfg.is_active ? "Active" : "Inactive"}
+                    </p>
+                  </div>
+                  <SimpleTooltip
+                    content={
+                      isLastActive
+                        ? "At least one payment method must remain active"
+                        : `Set ${cfg.label} ${cfg.is_active ? "Inactive" : "Active"}`
+                    }
+                    side="top"
+                    wrapDisabled={toggleMethodMutation.isPending || isLastActive}
+                  >
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={cfg.is_active}
+                      aria-label={`Toggle ${cfg.label} payment method`}
+                      disabled={toggleMethodMutation.isPending || isLastActive}
+                      onClick={() =>
+                        toggleMethodMutation.mutate({
+                          id: cfg.id,
+                          is_active: !cfg.is_active,
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50 ${
+                        cfg.is_active ? "bg-emerald-600" : "bg-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
+                          cfg.is_active ? "translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </SimpleTooltip>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <TableToolbar
         searchValue={search}
         onSearchChange={setSearch}
@@ -153,6 +251,8 @@ export const AdminPaymentsPage: React.FC = () => {
             className: "min-w-[155px]",
             options: [
               { value: "", label: "All Methods" },
+              { value: "Stripe", label: "Stripe" },
+              { value: "bKash", label: "bKash" },
               { value: "Cash", label: "Cash" },
               { value: "Card", label: "Card" },
               { value: "Mobile Banking", label: "Mobile Banking" },
@@ -256,14 +356,6 @@ export const AdminPaymentsPage: React.FC = () => {
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          aria-label={`View ${pay.bill_number}`}
-                          onClick={() => setViewTarget(pay)}
-                        >
-                          <Eye className="h-3.5 w-3.5" /> View
-                        </Button>
                         {isCancelled ? (
                           <span className="text-xs text-slate-400 italic px-1">
                             Order Cancelled
@@ -284,22 +376,30 @@ export const AdminPaymentsPage: React.FC = () => {
                             <CheckCircle2 className="h-3.5 w-3.5" /> Mark Paid
                           </Button>
                         ) : (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            title="Revert payment to Pending"
-                            disabled={updateMutation.isPending}
-                            onClick={() =>
-                              updateMutation.mutate({
-                                id: pay.id,
-                                payment_status: "Pending",
-                                payment_method: pay.payment_method,
-                              })
-                            }
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" /> Set Pending
-                          </Button>
+                          <SimpleTooltip content="Revert payment to Pending" side="top">
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              disabled={updateMutation.isPending}
+                              onClick={() =>
+                                updateMutation.mutate({
+                                  id: pay.id,
+                                  payment_status: "Pending",
+                                  payment_method: pay.payment_method,
+                                })
+                              }
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" /> Set Pending
+                            </Button>
+                          </SimpleTooltip>
                         )}
+                        <RowActionButton
+                          label="View Bill"
+                          ariaLabel={`View ${pay.bill_number}`}
+                          onClick={() => setViewTarget(pay)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </RowActionButton>
                       </div>
                     </TableCell>
                   </TableRow>

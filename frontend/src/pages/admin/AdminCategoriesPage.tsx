@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Edit2, Eye, Plus, Trash2 } from "lucide-react";
+import { Calendar, CornerDownRight, Edit2, Eye, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { menuApi } from "../../api/services";
 import {
@@ -14,6 +14,7 @@ import { ADMIN_PRIMARY_ACTION_CLASS, AdminPageHeader } from "../../components/ui
 import { Button } from "../../components/ui/Button";
 import { FormField, Input, Textarea } from "../../components/ui/FormControls";
 import { ConfirmDialog, Modal } from "../../components/ui/Modal";
+import { RowActionButton } from "../../components/ui/RowActionButton";
 import { AdminTableSkeleton } from "../../components/ui/Skeleton";
 import {
   Table,
@@ -26,6 +27,7 @@ import {
 } from "../../components/ui/Table";
 import { TableToolbar } from "../../components/ui/TableToolbar";
 import { TablePagination } from "../../components/ui/TablePagination";
+import { SelectDropdown } from "../../components/ui/select";
 import { usePagination } from "../../hooks/usePagination";
 import { useTableSort } from "../../hooks/useTableSort";
 import type { Category, CategoryIconKey } from "../../types";
@@ -35,6 +37,7 @@ import { formatDate, formatDateTime } from "../../utils/format";
 const CATEGORY_CSV_COLUMNS: CsvColumn<Category>[] = [
   { header: "ID", value: (c) => c.id },
   { header: "Category Name", value: (c) => c.name },
+  { header: "Parent Category", value: (c) => c.parent_name ?? "Main Category" },
   { header: "Slug", value: (c) => c.slug },
   { header: "Description", value: (c) => c.description },
   { header: "Available Dishes", value: (c) => c.available_food_count },
@@ -57,6 +60,7 @@ export const AdminCategoriesPage: React.FC = () => {
   const [viewTarget, setViewTarget] = useState<Category | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
   const [name, setName] = useState("");
+  const [parentId, setParentId] = useState("");
   const [description, setDescription] = useState("");
   const [icon, setIcon] = useState<CategoryIconKey>("utensils");
   const [hasManualIcon, setHasManualIcon] = useState(false);
@@ -83,14 +87,17 @@ export const AdminCategoriesPage: React.FC = () => {
             name: name.trim(),
             description: description.trim(),
             icon,
+            parent: parentId ? Number(parentId) : null,
           })
         : menuApi.createCategory({
             name: name.trim(),
             description: description.trim(),
             icon,
+            ...(parentId ? { parent: Number(parentId) } : {}),
           }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: ["category-tree"] });
       queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(editing ? "Category updated" : "Category created");
       closeModal();
@@ -101,6 +108,7 @@ export const AdminCategoriesPage: React.FC = () => {
     mutationFn: (id: number) => menuApi.deleteCategory(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: ["category-tree"] });
       queryClient.invalidateQueries({ queryKey: ["foods"] });
       setDeleteTarget(null);
       toast.success("Category deleted");
@@ -110,6 +118,7 @@ export const AdminCategoriesPage: React.FC = () => {
   const openCreate = () => {
     setEditing(null);
     setName("");
+    setParentId("");
     setDescription("");
     setIcon("utensils");
     setHasManualIcon(false);
@@ -119,6 +128,7 @@ export const AdminCategoriesPage: React.FC = () => {
   const openEdit = (cat: Category) => {
     setEditing(cat);
     setName(cat.name);
+    setParentId(cat.parent ? String(cat.parent) : "");
     setDescription(cat.description);
     setIcon(getCategoryIconOption(cat.icon, cat.name).key);
     setHasManualIcon(true);
@@ -208,7 +218,19 @@ export const AdminCategoriesPage: React.FC = () => {
                         <CategoryIcon icon={cat.icon} name={cat.name} className="h-4.5 w-4.5" />
                       </div>
                       <div>
-                        <p className="font-bold text-slate-900">{cat.name}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-bold text-slate-900">{cat.name}</p>
+                          {cat.parent_name ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                              <CornerDownRight className="h-2.5 w-2.5 text-slate-400" />
+                              {cat.parent_name}
+                            </span>
+                          ) : (cat.subcategories_count ?? 0) > 0 ? (
+                            <span className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">
+                              {cat.subcategories_count} sub
+                            </span>
+                          ) : null}
+                        </div>
                         <p className="text-xs text-slate-400">/{cat.slug}</p>
                       </div>
                     </div>
@@ -221,31 +243,31 @@ export const AdminCategoriesPage: React.FC = () => {
                       {cat.available_food_count} / {cat.food_count} active
                     </span>
                   </TableCell>
-                  <TableCell className="text-right space-x-1.5 whitespace-nowrap">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      aria-label={`View ${cat.name}`}
-                      onClick={() => setViewTarget(cat)}
-                    >
-                      <Eye className="h-3.5 w-3.5" /> View
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      aria-label={`Edit ${cat.name}`}
-                      onClick={() => openEdit(cat)}
-                    >
-                      <Edit2 className="h-3.5 w-3.5" /> Edit
-                    </Button>
-                    <Button
-                      variant="dangerSoft"
-                      size="xs"
-                      aria-label={`Delete ${cat.name}`}
-                      onClick={() => setDeleteTarget(cat)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> Delete
-                    </Button>
+                  <TableCell className="text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <RowActionButton
+                        label="View"
+                        ariaLabel={`View ${cat.name}`}
+                        onClick={() => setViewTarget(cat)}
+                      >
+                        <Eye className="h-4 w-4" />
+                      </RowActionButton>
+                      <RowActionButton
+                        label="Edit"
+                        ariaLabel={`Edit ${cat.name}`}
+                        onClick={() => openEdit(cat)}
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </RowActionButton>
+                      <RowActionButton
+                        label="Delete"
+                        ariaLabel={`Delete ${cat.name}`}
+                        variant="danger"
+                        onClick={() => setDeleteTarget(cat)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </RowActionButton>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -269,14 +291,34 @@ export const AdminCategoriesPage: React.FC = () => {
           }}
           className="space-y-4"
         >
-          <FormField label="Category Name" required>
-            <Input
-              required
-              value={name}
-              onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="e.g. Pizza, Desserts, Drinks"
-            />
-          </FormField>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField label="Category Name" required>
+              <Input
+                required
+                value={name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                placeholder="e.g. Pizza, Desserts, Drinks"
+              />
+            </FormField>
+
+            <FormField label="Parent Category (Optional)">
+              <SelectDropdown
+                value={parentId}
+                onValueChange={setParentId}
+                ariaLabel="Parent category"
+                className="w-full h-[42px]"
+                options={[
+                  { value: "", label: "None (Main Category)" },
+                  ...categories
+                    .filter((c) => !c.parent && (!editing || c.id !== editing.id))
+                    .map((c) => ({
+                      value: String(c.id),
+                      label: c.name,
+                    })),
+                ]}
+              />
+            </FormField>
+          </div>
 
           <div>
             <div className="flex items-center justify-between mb-2">

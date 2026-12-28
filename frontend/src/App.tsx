@@ -1,16 +1,26 @@
 import React, { useEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { TooltipProvider } from "./components/ui/tooltip";
 import { TopProgressBar } from "./components/ui/TopProgressBar";
 import { AdminLayout } from "./layouts/AdminLayout";
 import { CustomerLayout } from "./layouts/CustomerLayout";
+import { settingsApi } from "./api/services";
+import { applySettingsCurrency } from "./hooks/useRestaurantSettings";
+import { useActiveCurrency } from "./utils/format";
 import { AdminCategoriesPage } from "./pages/admin/AdminCategoriesPage";
+import { AdminCouponsPage } from "./pages/admin/AdminCouponsPage";
 import { AdminCustomersPage } from "./pages/admin/AdminCustomersPage";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { AdminFoodsPage } from "./pages/admin/AdminFoodsPage";
+import { AdminKdsPage } from "./pages/admin/AdminKdsPage";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
 import { AdminPaymentsPage } from "./pages/admin/AdminPaymentsPage";
+import { AdminPosPage } from "./pages/admin/AdminPosPage";
+import { AdminReviewsPage } from "./pages/admin/AdminReviewsPage";
 import { AdminSalesReportPage } from "./pages/admin/AdminSalesReportPage";
+import { AdminSettingsPage } from "./pages/admin/AdminSettingsPage";
 import { AdminTablesPage } from "./pages/admin/AdminTablesPage";
 import { CartPage } from "./pages/customer/CartPage";
 import { CheckoutPage } from "./pages/customer/CheckoutPage";
@@ -20,6 +30,7 @@ import { LegalPolicyPage } from "./pages/customer/LegalPolicyPage";
 import { LoginPage } from "./pages/customer/LoginPage";
 import { MenuPage } from "./pages/customer/MenuPage";
 import { MyOrdersPage } from "./pages/customer/MyOrdersPage";
+import { NotFoundPage } from "./pages/customer/NotFoundPage";
 import { OrderDetailPage } from "./pages/customer/OrderDetailPage";
 import { ProfilePage } from "./pages/customer/ProfilePage";
 import { RegisterPage } from "./pages/customer/RegisterPage";
@@ -35,9 +46,33 @@ export const ScrollToTop: React.FC = () => {
   return null;
 };
 
+const RestaurantSettingsSync: React.FC = () => {
+  const { data } = useQuery({
+    queryKey: ["restaurant-settings"],
+    queryFn: settingsApi.getSettings,
+    staleTime: 60_000,
+    retry: 3,
+    retryDelay: 1000,
+    enabled: import.meta.env.MODE !== "test",
+  });
+
+  useEffect(() => {
+    if (data?.currency_symbol) {
+      applySettingsCurrency(data);
+    }
+  }, [data, data?.currency_code, data?.currency_symbol, data?.currency_exchange_rate]);
+
+  return null;
+};
+
 export const App: React.FC = () => {
+  // Subscribing at the root ensures every page/table/chart re-renders immediately
+  // when currency or conversion rate switches in Admin Settings or Storefront Switcher.
+  useActiveCurrency();
+
   return (
-    <>
+    <TooltipProvider delayDuration={120} skipDelayDuration={300}>
+      <RestaurantSettingsSync />
       <TopProgressBar />
       <ScrollToTop />
       <Routes>
@@ -92,6 +127,7 @@ export const App: React.FC = () => {
             </ProtectedRoute>
           }
         />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Admin & Staff Operations Console */}
@@ -111,7 +147,9 @@ export const App: React.FC = () => {
             </ProtectedRoute>
           }
         />
+        <Route path="pos" element={<AdminPosPage />} />
         <Route path="orders" element={<AdminOrdersPage />} />
+        <Route path="kds" element={<AdminKdsPage />} />
         <Route path="tables" element={<AdminTablesPage />} />
         <Route
           path="categories"
@@ -130,6 +168,22 @@ export const App: React.FC = () => {
           }
         />
         <Route
+          path="reviews"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <AdminReviewsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="coupons"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <AdminCouponsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="payments"
           element={
             <ProtectedRoute allowedRoles={["ADMIN"]}>
@@ -138,7 +192,7 @@ export const App: React.FC = () => {
           }
         />
         <Route
-          path="customers"
+          path="users"
           element={
             <ProtectedRoute allowedRoles={["ADMIN"]}>
               <AdminCustomersPage />
@@ -153,11 +207,20 @@ export const App: React.FC = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="settings"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <AdminSettingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
-    </>
+    </TooltipProvider>
   );
 };
 

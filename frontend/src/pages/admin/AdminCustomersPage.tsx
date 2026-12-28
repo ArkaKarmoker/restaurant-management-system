@@ -1,7 +1,23 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Edit2, Eye, Mail, MapPin, Phone, Trash2, UserCheck, UserX } from "lucide-react";
+import {
+  Calendar,
+  Check,
+  Copy,
+  Edit2,
+  Eye,
+  KeyRound,
+  Mail,
+  MapPin,
+  Phone,
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 import { toast } from "sonner";
+import { extractApiError } from "../../api/client";
 import { adminApi } from "../../api/services";
 import { EmptyState } from "../../components/StateViews";
 import { RoleBadge } from "../../components/StatusBadge";
@@ -11,6 +27,8 @@ import { BulkActionBar } from "../../components/ui/BulkActionBar";
 import { Checkbox } from "../../components/ui/Checkbox";
 import { FormField, Input, Textarea } from "../../components/ui/FormControls";
 import { ConfirmDialog, Modal } from "../../components/ui/Modal";
+import { PasswordInput } from "../../components/ui/PasswordInput";
+import { RowActionButton } from "../../components/ui/RowActionButton";
 import { AdminTableSkeleton } from "../../components/ui/Skeleton";
 import {
   Table,
@@ -36,6 +54,33 @@ function getUserDisplayName(user: Pick<User, "first_name" | "last_name" | "usern
   return user.first_name || user.last_name
     ? `${user.first_name} ${user.last_name}`.trim()
     : user.username;
+}
+
+function generateStrongPassword(length = 12): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "@#$!%&*";
+  const all = upper + lower + digits + symbols;
+
+  const pick = (charset: string) => {
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      return charset[buf[0] % charset.length];
+    }
+    return charset[Math.floor(Math.random() * charset.length)];
+  };
+
+  const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+  while (chars.length < length) {
+    chars.push(pick(all));
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
 }
 
 const CUSTOMER_CSV_COLUMNS: CsvColumn<User>[] = [
@@ -73,6 +118,16 @@ export const AdminCustomersPage: React.FC = () => {
   const [search, setSearch] = useState<string>("");
   const [viewTarget, setViewTarget] = useState<User | null>(null);
   const [editTarget, setEditTarget] = useState<User | null>(null);
+  const [passwordTarget, setPasswordTarget] = useState<User | null>(null);
+  const [passwordForm, setPasswordForm] = useState<{
+    new_password: string;
+    confirm_password: string;
+  }>({
+    new_password: "",
+    confirm_password: "",
+  });
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [copiedPassword, setCopiedPassword] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [bulkDisableOpen, setBulkDisableOpen] = useState(false);
   const [editForm, setEditForm] = useState<{
@@ -162,6 +217,34 @@ export const AdminCustomersPage: React.FC = () => {
     },
   });
 
+  const setPasswordMutation = useMutation({
+    mutationFn: ({
+      id,
+      new_password,
+      confirm_password,
+    }: {
+      id: number;
+      new_password: string;
+      confirm_password: string;
+    }) => adminApi.setCustomerPassword(id, { new_password, confirm_password }),
+    onSuccess: (result) => {
+      setPasswordTarget(null);
+      setPasswordForm({ new_password: "", confirm_password: "" });
+      setPasswordError(null);
+      setCopiedPassword(false);
+      toast.success(
+        result.sessions_revoked > 0
+          ? `Password updated for @${result.username} (${result.sessions_revoked} active session${
+              result.sessions_revoked === 1 ? "" : "s"
+            } revoked)`
+          : `Password updated for @${result.username}`
+      );
+    },
+    onError: (err) => {
+      setPasswordError(extractApiError(err, "Unable to update user password."));
+    },
+  });
+
   const openEdit = (u: User) => {
     setEditTarget(u);
     setEditForm({
@@ -175,11 +258,49 @@ export const AdminCustomersPage: React.FC = () => {
     });
   };
 
+  const openPasswordModal = (u: User) => {
+    setPasswordTarget(u);
+    setPasswordForm({ new_password: "", confirm_password: "" });
+    setPasswordError(null);
+    setCopiedPassword(false);
+  };
+
+  const handleGeneratePassword = () => {
+    const generated = generateStrongPassword(12);
+    setPasswordForm({ new_password: generated, confirm_password: generated });
+    setPasswordError(null);
+    setCopiedPassword(false);
+  };
+
+  const handleCopyPassword = async () => {
+    if (!passwordForm.new_password) return;
+    try {
+      await navigator.clipboard.writeText(passwordForm.new_password);
+      setCopiedPassword(true);
+      toast.success("Password copied to clipboard");
+      window.setTimeout(() => setCopiedPassword(false), 2000);
+    } catch {
+      toast.error("Could not copy password to clipboard");
+    }
+  };
+
+  const passwordHasMinLength = passwordForm.new_password.length >= 8;
+  const passwordNotAllNumeric =
+    passwordForm.new_password.length > 0 && !/^\d+$/.test(passwordForm.new_password);
+  const passwordsMatch =
+    passwordForm.new_password.length > 0 &&
+    passwordForm.new_password === passwordForm.confirm_password;
+  const passwordMismatch =
+    passwordForm.confirm_password.length > 0 &&
+    passwordForm.new_password !== passwordForm.confirm_password;
+  const canSubmitPassword =
+    passwordHasMinLength && passwordNotAllNumeric && passwordsMatch && !setPasswordMutation.isPending;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Customer & Staff Directory"
-        description="View customer order activity, contact information, and manage role permissions"
+        title="Users Directory"
+        description="Manage admins, staff, and customer accounts, order activity, and role permissions"
       />
 
       <TableToolbar
@@ -261,7 +382,7 @@ export const AdminCustomersPage: React.FC = () => {
               {...paginationProps}
               onExportCsv={() =>
                 downloadTableCsv({
-                  filename: "saffron-lounge-customers-staff.csv",
+                  filename: "saffron-lounge-users.csv",
                   columns: CUSTOMER_CSV_COLUMNS,
                   rows: sortedUsers,
                 })
@@ -395,34 +516,39 @@ export const AdminCustomersPage: React.FC = () => {
                         )}
                       </Button>
                     </TableCell>
-                    <TableCell className="text-right space-x-1 whitespace-nowrap [&>button]:px-2">
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        aria-label={`View ${displayName}`}
-                        onClick={() => setViewTarget(u)}
-                      >
-                        <Eye className="h-3.5 w-3.5" /> View
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        aria-label={`Edit ${displayName}`}
-                        onClick={() => openEdit(u)}
-                      >
-                        <Edit2 className="h-3.5 w-3.5" /> Edit
-                      </Button>
-                      <Button
-                        variant="dangerSoft"
-                        size="xs"
-                        className="disabled:opacity-40"
-                        aria-label={`Delete ${displayName}`}
-                        disabled={isSelf || deleteMutation.isPending}
-                        title={isSelf ? "You cannot delete your own account" : undefined}
-                        onClick={() => setDeleteTarget(u)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> Delete
-                      </Button>
+                    <TableCell className="text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <RowActionButton
+                          label="View"
+                          ariaLabel={`View ${displayName}`}
+                          onClick={() => setViewTarget(u)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </RowActionButton>
+                        <RowActionButton
+                          label="Edit"
+                          ariaLabel={`Edit ${displayName}`}
+                          onClick={() => openEdit(u)}
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </RowActionButton>
+                        <RowActionButton
+                          label="Change Password"
+                          ariaLabel={`Change password for ${displayName}`}
+                          onClick={() => openPasswordModal(u)}
+                        >
+                          <KeyRound className="h-4 w-4" />
+                        </RowActionButton>
+                        <RowActionButton
+                          label={isSelf ? "You cannot delete your own account" : "Delete"}
+                          ariaLabel={`Delete ${displayName}`}
+                          variant="danger"
+                          disabled={isSelf || deleteMutation.isPending}
+                          onClick={() => setDeleteTarget(u)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </RowActionButton>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -524,9 +650,20 @@ export const AdminCustomersPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-1">
+            <div className="flex flex-wrap justify-end gap-2.5 pt-1">
               <Button variant="secondary" size="md" onClick={() => setViewTarget(null)}>
                 Close
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  const target = viewTarget;
+                  setViewTarget(null);
+                  openPasswordModal(target);
+                }}
+              >
+                <KeyRound className="h-4 w-4" /> Change Password
               </Button>
               <Button
                 variant="primary"
@@ -665,6 +802,179 @@ export const AdminCustomersPage: React.FC = () => {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Change User Password Modal */}
+      <Modal
+        open={Boolean(passwordTarget)}
+        onOpenChange={(open) => {
+          if (!open && !setPasswordMutation.isPending) {
+            setPasswordTarget(null);
+            setPasswordError(null);
+            setCopiedPassword(false);
+          }
+        }}
+        title="Change User Password"
+        description={
+          passwordTarget
+            ? `Set a new sign-in password for @${passwordTarget.username}`
+            : undefined
+        }
+        maxWidthClassName="max-w-md"
+      >
+        {passwordTarget && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!canSubmitPassword) return;
+              setPasswordError(null);
+              setPasswordMutation.mutate({
+                id: passwordTarget.id,
+                new_password: passwordForm.new_password,
+                confirm_password: passwordForm.confirm_password,
+              });
+            }}
+            className="space-y-4"
+          >
+            {/* Target Account Strip */}
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900 truncate">
+                  {getUserDisplayName(passwordTarget)}
+                  {currentUser?.id === passwordTarget.id && (
+                    <span className="ml-1.5 text-xs font-semibold text-brand-600">(You)</span>
+                  )}
+                </p>
+                <p className="text-xs text-slate-500 truncate">{passwordTarget.email}</p>
+              </div>
+              <RoleBadge role={passwordTarget.role} />
+            </div>
+
+            {passwordError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-700"
+              >
+                <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+                <span>{passwordError}</span>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="admin-set-new-password"
+                  className="text-xs font-semibold text-slate-700"
+                >
+                  New Password <span className="text-rose-500">*</span>
+                </label>
+                <div className="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleGeneratePassword}
+                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-brand-600 hover:bg-brand-50 hover:text-brand-700 transition"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    Generate strong
+                  </button>
+                  {passwordForm.new_password && (
+                    <button
+                      type="button"
+                      onClick={handleCopyPassword}
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
+                    >
+                      {copiedPassword ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <PasswordInput
+                id="admin-set-new-password"
+                toggleLabel="new password"
+                autoComplete="new-password"
+                required
+                value={passwordForm.new_password}
+                onChange={(e) => {
+                  setPasswordForm({ ...passwordForm, new_password: e.target.value });
+                  setPasswordError(null);
+                  setCopiedPassword(false);
+                }}
+                placeholder="Minimum 8 characters"
+              />
+            </div>
+
+            <FormField
+              label="Confirm New Password"
+              htmlFor="admin-set-confirm-password"
+              required
+            >
+              <PasswordInput
+                id="admin-set-confirm-password"
+                toggleLabel="confirm new password"
+                autoComplete="new-password"
+                required
+                value={passwordForm.confirm_password}
+                onChange={(e) => {
+                  setPasswordForm({ ...passwordForm, confirm_password: e.target.value });
+                  setPasswordError(null);
+                }}
+                placeholder="Re-enter new password"
+              />
+              {passwordMismatch && (
+                <p className="mt-1 text-xs font-medium text-rose-600">
+                  Passwords do not match.
+                </p>
+              )}
+            </FormField>
+
+            {/* Compact Password Policy Checklist */}
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-slate-500">
+              <span className={passwordHasMinLength ? "text-emerald-700 font-semibold" : undefined}>
+                {passwordHasMinLength ? "✓" : "•"} 8+ characters
+              </span>
+              <span
+                className={passwordNotAllNumeric ? "text-emerald-700 font-semibold" : undefined}
+              >
+                {passwordNotAllNumeric ? "✓" : "•"} Not entirely numeric
+              </span>
+              <span className={passwordsMatch ? "text-emerald-700 font-semibold" : undefined}>
+                {passwordsMatch ? "✓" : "•"} Matches confirmation
+              </span>
+            </div>
+
+            {/* Session Revocation Notice */}
+            <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 leading-relaxed">
+              {currentUser?.id === passwordTarget.id
+                ? "You are updating your own administrator password. Your current session will stay signed in."
+                : "Any active refresh tokens for this user will be revoked immediately so they must sign in with the new password."}
+            </p>
+
+            <div className="flex justify-end gap-2.5 pt-1">
+              <Button
+                variant="secondary"
+                size="md"
+                disabled={setPasswordMutation.isPending}
+                onClick={() => setPasswordTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="md" disabled={!canSubmitPassword}>
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                {setPasswordMutation.isPending ? "Updating..." : "Update Password"}
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       {/* Bulk Disable Accounts Confirmation */}

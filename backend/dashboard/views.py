@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdminRole
+from config.cache_utils import DASHBOARD_STATS_CACHE_KEY, safe_cache_get, safe_cache_set
 from menu.models import Category, FoodItem
 from orders.models import Order, OrderItem, Payment
 from orders.queries import get_valid_sales_queryset, sum_decimal
@@ -22,6 +23,10 @@ class DashboardStatisticsAPIView(APIView):
     permission_classes = [IsAdminRole]
 
     def get(self, request):
+        cached_payload = safe_cache_get(DASHBOARD_STATS_CACHE_KEY)
+        if cached_payload is not None:
+            return Response(cached_payload)
+
         now = timezone.now()
         today = now.date()
 
@@ -103,38 +108,38 @@ class DashboardStatisticsAPIView(APIView):
             .order_by("-created_at")[:8]
         )
 
-        return Response(
-            {
-                "total_food_items": total_food_items,
-                "available_food_items": available_food_items,
-                "total_categories": total_categories,
-                "total_customers": total_customers,
-                "total_tables": total_tables,
-                "available_tables": available_tables,
-                "total_orders": total_orders,
-                "todays_orders": todays_orders,
-                "pending_orders": pending_orders,
-                "completed_orders": completed_orders,
-                "cancelled_orders": cancelled_orders,
-                "total_sales": f"{total_sales:.2f}",
-                "todays_sales": f"{todays_sales:.2f}",
-                "orders_by_status": orders_by_status,
-                "sales_trend": sales_trend,
-                "top_foods": [
-                    {
-                        "food_name": item["food_name"],
-                        "quantity_sold": item["quantity_sold"],
-                        "revenue": f"{item['revenue']:.2f}",
-                    }
-                    for item in top_foods
-                ],
-                "recent_orders": OrderSerializer(
-                    recent_orders_qs,
-                    many=True,
-                    context={"request": request},
-                ).data,
-            }
-        )
+        payload = {
+            "total_food_items": total_food_items,
+            "available_food_items": available_food_items,
+            "total_categories": total_categories,
+            "total_customers": total_customers,
+            "total_tables": total_tables,
+            "available_tables": available_tables,
+            "total_orders": total_orders,
+            "todays_orders": todays_orders,
+            "pending_orders": pending_orders,
+            "completed_orders": completed_orders,
+            "cancelled_orders": cancelled_orders,
+            "total_sales": f"{total_sales:.2f}",
+            "todays_sales": f"{todays_sales:.2f}",
+            "orders_by_status": orders_by_status,
+            "sales_trend": sales_trend,
+            "top_foods": [
+                {
+                    "food_name": item["food_name"],
+                    "quantity_sold": item["quantity_sold"],
+                    "revenue": f"{item['revenue']:.2f}",
+                }
+                for item in top_foods
+            ],
+            "recent_orders": OrderSerializer(
+                recent_orders_qs,
+                many=True,
+                context={"request": request},
+            ).data,
+        }
+        safe_cache_set(DASHBOARD_STATS_CACHE_KEY, payload, timeout=60)
+        return Response(payload)
 
 
 class SalesReportAPIView(APIView):

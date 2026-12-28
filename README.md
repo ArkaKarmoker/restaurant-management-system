@@ -1,198 +1,109 @@
-# Saffron Lounge — Restaurant Management System
+# Saffron Lounge — Restaurant Management, POS & Ordering Platform
 
-Production-grade full-stack restaurant operations, counter **Point-of-Sale (POS)**, **Kitchen Display System (KDS)**, dining floor management, and online food ordering platform built with **Django REST Framework**, **Redis**, and **React + TypeScript**.
+[![Django 5](https://img.shields.io/badge/Django-5.x-092E20?logo=django&logoColor=white)](backend/)
+[![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](frontend/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](frontend/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](docker-compose.yml)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](docker-compose.yml)
+[![Tests](https://img.shields.io/badge/Tests-115%20Passing-2EA44F)](#testing)
 
-Engineered with strict role-based access control (`ADMIN`, `STAFF`, `CUSTOMER`), **Redis caching with signal-driven auto-invalidation**, **DFS category/sub-category hierarchy traversal**, **atomic fixed-stock locking (`select_for_update()`)**, **Stripe Hosted Checkout & bKash Tokenized Checkout (Strategy Pattern)**, **Stripe-style `Idempotency-Key` protection**, **scoped API rate limiting**, and dynamic **NBR VAT / Mushak-6.3 BIN, Service Charge, Delivery Fee & Promo Coupon** billing.
-
-**Tech Stack:** Django 5 · Django REST Framework · SimpleJWT · PostgreSQL / SQLite · Redis 7 (`django-redis`) · Stripe & bKash Gateways · React 18 · TypeScript · TanStack Query · Tailwind CSS · Radix UI / shadcn · Recharts · Docker Compose · Render Blueprint
-
----
-
-## Live Deployment
-
-- **Live Web App (Frontend):** https://saffron-lounge-ui.onrender.com
-- **Interactive API Docs (Swagger UI):** https://saffron-lounge-api.onrender.com/api/docs/
-- **Published Postman Documentation:** https://documenter.getpostman.com/view/53341122/2sBYPy3XHE
-
-> Note: Hosted on Render free tier — the first API request after inactivity may take ~30–50 seconds to wake up.
+Full-stack restaurant operations platform combining a **customer food-ordering storefront**, **counter Point-of-Sale (POS)**, **live Kitchen Display System (KDS)**, and **admin operations console**—engineered with Django REST Framework, Redis caching, React + TypeScript, and Stripe/bKash payment gateways.
 
 ---
 
-## System Architecture & Engineering Design
+## Live Links
 
-### 1. High-Level System Architecture
+| Resource | URL |
+| :--- | :--- |
+| **Live Web App** | https://saffron-lounge-ui.onrender.com |
+| **Swagger / OpenAPI Docs** | https://saffron-lounge-api.onrender.com/api/docs/ |
+| **Postman Documentation** | https://documenter.getpostman.com/view/53341122/2sBYPy3XHE |
+
+> Hosted on Render's free tier (first cold request may take ~30–50s). Runs with **Public Demo Mode (`DEMO_MODE=true`)** guardrails and automatic 6-hour state restoration so live visitors can test freely without breaking seeded catalog data.
+
+---
+
+## Key Features
+
+### Customer Storefront
+- **Hierarchical Menu & Variations:** DFS parent/sub-category navigation, dish sizes/portions, reusable add-ons, and real-time fixed-stock badges (`Only N left` / `Sold Out`).
+- **Hybrid Discounts & Promo Coupons:** Dish-level percentage/flat offers with optional schedules, per-variation `sale_price` overrides (no double stacking), and live checkout coupon validation.
+- **Multi-Currency & Tax Preview:** Base BDT (`৳`) pricing with live auto/manual FX conversion (`BDT ⇄ USD ⇄ EUR ⇄ GBP`), NBR VAT (Mushak-6.3), Dine-In Service Charge, and Delivery Fee thresholds.
+- **Payments & Reviews:** Hosted **Stripe Checkout** (signed webhook), **bKash Tokenized Checkout** (55-min Redis token cache), sandbox Cash/Card/MFS modes with copyable test credentials, and verified customer dish reviews.
+
+### Counter POS, KDS & Admin Console
+- **Counter POS (`/admin/pos`):** Split-pane register with add-ons, variations, discounts, quick-tender change calculator, and **80mm thermal receipt & Kitchen Order Ticket (KOT)** printing.
+- **Kitchen Display System (`/admin/kds`):** Real-time 3-column FIFO prep board (`Queued → Preparing → Ready`) with live elapsed timers, overdue alerts, and Web Audio bell chime.
+- **Operations & Settings (`/admin/*`):** Dynamic branding, currency/FX, VAT/BIN & fee settings, catalog/stock/coupon/review moderation, user management with admin password reset, analytics charts, and CSV exports.
+
+### Backend Engineering
+- **Performance & Consistency:** Generation-versioned Redis caching with signal auto-invalidation, atomic `select_for_update()` stock/coupon locking, and `Idempotency-Key` replay protection.
+- **Security & Guardrails:** JWT RBAC (`ADMIN`, `STAFF`, `CUSTOMER`) with token blacklisting, scoped DRF rate throttling, production security headers, and `DEMO_MODE` protection for core demo accounts and catalog records.
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Clients["Client Layer (React 18 + TypeScript)"]
-        Storefront["Customer Storefront (Menu, Cart, Checkout)"]
-        POS["Counter POS Terminal (80mm Receipt & KOT)"]
-        KDS["Kitchen Display System (Live Timers & Bell)"]
-        AdminUI["Admin Console (Analytics, Coupons, Settings)"]
-    end
+    UI["React 18 + TypeScript SPA (Storefront, POS, KDS, Admin)"]
+    API["Django 5 + DRF API (JWT RBAC, Throttling, Idempotency)"]
+    PG[("PostgreSQL 16 (Row Locks & Order Snapshots)")]
+    Redis[("Redis 7 (Catalog/KPI Cache & bKash Token)")]
+    GW["Stripe & bKash (Hosted Gateways & Webhooks)"]
 
-    subgraph API["Django 5 + DRF Application Tier"]
-        Throttle["Scoped Rate Limiter & JWT RBAC"]
-        Idem["Idempotency-Key Middleware Engine"]
-        OrderSvc["Atomic Order, Stock & Tax Service"]
-        TreeDFS["Category DFS Tree & Signal Cache Manager"]
-        PayCtx["Payment Strategy Context"]
-    end
-
-    subgraph Data["Persistence & Cache Layer"]
-        PG[("PostgreSQL (Row-Level Locks)")]
-        Redis[("Redis 7 Cache (Catalog, KPIs, bKash Token)")]
-    end
-
-    subgraph Gateways["External Payment Gateways"]
-        Stripe["Stripe Hosted Checkout + Webhook"]
-        Bkash["bKash Tokenized Sandbox API"]
-    end
-
-    Storefront --> Throttle
-    POS --> Throttle
-    KDS --> Throttle
-    AdminUI --> Throttle
-    Throttle --> Idem --> OrderSvc
-    Throttle --> TreeDFS
-    OrderSvc --> PG
-    OrderSvc --> PayCtx
-    TreeDFS --> Redis
-    TreeDFS --> PG
-    PayCtx --> Stripe
-    PayCtx --> Bkash
-    PayCtx --> Redis
-```
-
-### 2. Core Entity-Relationship Diagram (ERD)
-
-```mermaid
-erDiagram
-    USER ||--o| CART : owns
-    USER ||--o{ ORDER : places
-    USER ||--o{ IDEMPOTENCY_RECORD : scopes
-    CATEGORY ||--o{ CATEGORY : "parent / subcategories (DFS)"
-    CATEGORY ||--o{ FOOD_ITEM : classifies
-    FOOD_ITEM }o--o{ FOOD_ADDON : "reusable M2M library"
-    CART ||--o{ CART_ITEM : contains
-    FOOD_ITEM ||--o{ CART_ITEM : referenced_by
-    RESTAURANT_TABLE ||--o{ ORDER : seats
-    COUPON ||--o{ ORDER : discounts
-    ORDER ||--|{ ORDER_ITEM : snapshots
-    ORDER ||--|| PAYMENT : settles
-```
-
-### 3. Idempotent Checkout & Hosted Gateway Payment Flow
-
-```mermaid
-sequenceDiagram
-    actor C as Customer / Cashier
-    participant UI as React SPA / POS
-    participant API as Django REST API
-    participant R as Redis Cache
-    participant DB as PostgreSQL
-    participant GW as Stripe / bKash
-
-    C->>UI: Confirm Order (Promo + Dining Mode)
-    UI->>API: POST /api/orders/ (Header: Idempotency-Key)
-    API->>R: Check cached Idempotency-Key hash
-    alt Duplicate Retry
-        R-->>API: Cached 201 Order Snapshot
-        API-->>UI: 201 Created (X-Idempotent-Replayed: true)
-    else First Submission
-        API->>DB: SELECT ... FOR UPDATE (FoodItem stock, Table, Coupon)
-        API->>DB: Deduct stock_quantity, increment coupon.used_count
-        API->>DB: Snapshot Subtotal, Discount, Service Charge, VAT & Delivery Fee
-        API->>R: Store Idempotency response + invalidate menu/KPI caches
-        API-->>UI: 201 Created (Order + Pending Payment)
-    end
-    opt Stripe or bKash Selected
-        UI->>API: POST /api/payments/initiate/
-        API->>R: Reuse cached bKash id_token (55m TTL) if bKash
-        API->>GW: Create Hosted Checkout Session / Tokenized Payment
-        GW-->>UI: Redirect to Hosted Payment Page
-        GW->>API: Webhook / Callback Verification
-        API->>DB: Mark Payment Paid + Confirm Order atomically
-    end
+    UI --> API
+    API --> PG
+    API --> Redis
+    API --> GW
 ```
 
 ---
 
-## Key Production Features
+## Quick Start
 
-### Customer Storefront
-- **Hierarchical DFS Menu & Fixed Stock Badges:** Browse parent & sub-categories (`GET /api/categories/tree/` powered by DFS + Redis), search/sort dishes, customize with reusable **Add-ons**, and see real-time `Sold Out` / `Only N left` badges for fixed-stock bakery & beverage items.
-- **Promo Coupons & Dynamic Tax Preview:** Apply percentage or flat promo codes (`POST /api/coupons/validate/`) at checkout with live preview of Dine-In Service Charge, VAT (Mushak-6.3), and Delivery Fee (with automatic free-delivery threshold).
-- **Real Gateway & Sandbox Payments:** Hosted **Stripe Checkout** (with signed webhook & session verification), **bKash Tokenized Checkout** (with 55-minute Redis `id_token` caching and callback execution), plus simulated Card, Mobile Banking, and Cash options — each dynamically toggleable from the Admin panel.
-- **Resilient Checkout UX:** Automatic `Idempotency-Key` protection prevents duplicate orders on double-clicks or network retries, and browser-back navigation from external payment gateways safely lands on the live Order Detail bill page.
-
-### Counter POS, Kitchen Display (KDS) & Admin Operations
-- **Counter POS Terminal (`/admin/pos`):** Split-pane fixed-viewport counter register for staff and cashiers with category/search filters, add-on customization, fixed-stock guards, percentage & promo-code discounts, BDT/USD quick-tender cash change calculator, and **80mm Thermal Customer Receipt & Kitchen Order Ticket (KOT)** printing.
-- **Kitchen Display System (`/admin/kds`):** Real-time 3-column FIFO kitchen prep board (`New / Queued → Cooking / Preparing → Ready for Pickup / Serve`) with live elapsed `MM:SS` timers, overdue alerts, dining-mode filters, and a Web Audio API kitchen service bell chime on newly arrived orders.
-- **Dynamic Restaurant Settings (`/admin/settings`):** Configure restaurant branding, currency (`$` USD, `৳` BDT, `€` EUR, `£` GBP), NBR **BIN Number (Mushak-6.3)**, **VAT %**, **Dine-In Service Charge %**, **Delivery Fee**, **Free Delivery Threshold**, and thermal receipt footer without code changes.
-- **Catalog, Reusable Add-on Library & Coupons:** Parent/sub-category hierarchy, slide-over Food `Sheet` editor with optional fixed stock (`blank = Unlimited`), shared Add-on Library `Sheet` with search, Promo Coupon CRUD (`/admin/coupons`), multi-row bulk operations, and CSV exports.
-- **Caching, Rate Limiting & Observability:** Generation-versioned Redis menu caching + signal invalidation, 60s cached executive dashboard KPIs, DRF scoped throttling on `/api/login/`, `/api/register/`, and checkout endpoints, plus `/api/health/` probing Database and Redis latency.
-
----
-
-## Project Structure
-
-```text
-backend/             Django 5 REST API (accounts, menu, tables, orders, dashboard, config) + Pytest suite
-frontend/            React 18 + TypeScript SPA (Storefront, POS, KDS & Admin Console) + Vitest suite
-docs/screenshots/    Numbered captures of customer and admin pages
-postman/             Git-native Postman v3 collection, environments, and OpenAPI 3.0.3 spec
-docker-compose.yml   PostgreSQL 16 + Redis 7 + Django Gunicorn API + React/Vite UI
-render.yaml          Render Blueprint (PostgreSQL + Docker API + React Static Site)
-```
-
----
-
-## Getting Started
-
-### Option 1: Docker Compose (PostgreSQL + Redis + Backend + Frontend)
+### Docker Compose (Recommended)
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/ArkaKarmoker/restaurant-management-system.git
 cd restaurant-management-system
 docker compose up --build
 ```
 
 - **Frontend:** http://localhost:5173
-- **Backend API:** http://localhost:8000/api/
+- **API & Swagger Docs:** http://localhost:8000/api/ · http://localhost:8000/api/docs/
 - **Health Probe (DB + Redis):** http://localhost:8000/api/health/
-- **Swagger / OpenAPI Docs:** http://localhost:8000/api/docs/
 
-### Option 2: Local Development (Graceful LocMemCache Fallback if Redis is Omitted)
+<details>
+<summary><strong>Manual Local Setup (without Docker)</strong></summary>
 
-**1. Backend (Python 3.12+):**
+**Backend (Python 3.12+ — falls back cleanly to LocMemCache if Redis is omitted):**
 ```bash
 cd backend
 python -m venv .venv
-# Windows (PowerShell): .\.venv\Scripts\Activate.ps1
-# macOS / Linux:        source .venv/bin/activate
+# Windows: .\.venv\Scripts\Activate.ps1 | macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # Optional: set DATABASE_URL, REDIS_URL, STRIPE_*, BKASH_*
+cp .env.example .env
 python manage.py migrate
 python manage.py seed_demo_data
 python manage.py runserver 8000
 ```
 
-**2. Frontend (Node.js 18+):**
+**Frontend (Node.js 18+):**
 ```bash
 cd frontend
-cp .env.example .env          # Sets VITE_API_BASE_URL=http://localhost:8000/api
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser.
+</details>
 
 ---
 
-## Demo Accounts & Seeded Promo Codes
+## Demo Accounts & Promo Codes
 
-Automatically created by `python manage.py seed_demo_data` (also available via quick-fill buttons on `/login`):
+Seeded automatically via `python manage.py seed_demo_data` (also available via 1-click quick-fill on `/login`):
 
 | Role | Username | Email | Password |
 | :--- | :--- | :--- | :--- |
@@ -200,39 +111,47 @@ Automatically created by `python manage.py seed_demo_data` (also available via q
 | **Staff** | `staff` | `staff@saffronlounge.local` | `Staff@1234` |
 | **Customer** | `customer` | `customer@saffronlounge.local` | `Customer@1234` |
 
-**Seeded Promo Codes (Base BDT ৳):** `WELCOME10` (10% off ≥ ৳600), `FEAST15` (15% off ≥ ৳1,500), `SAVE150` (flat ৳150 off ≥ ৳900), `BASHUNDHARA20` (20% off ≥ ৳1,200), `WEEKEND12` (12% off ≥ ৳800).
-
-**Location & Multi-Currency:** Seeded for **Rupayan Shopping Square, Block-G, Basundhara RA, Dhaka - 1229, Bangladesh** with default **BDT (`৳`)** pricing and live multi-currency conversion (`৳ BDT ⇄ $ USD ⇄ € EUR ⇄ £ GBP`).
-
----
-
-## Key API Endpoints
-
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/health/` | Public | Liveness & latency probe for PostgreSQL/DB and Redis cache |
-| `POST` | `/api/register/`, `/api/login/`, `/api/logout/` | Public / Auth | Rate-limited registration, JWT pair issue & token blacklist |
-| `GET` | `/api/categories/tree/` | Public | Redis-cached DFS category & sub-category hierarchy tree |
-| `GET/POST` | `/api/categories/`, `/api/foods/`, `/api/food-addons/` | Public / Admin | Catalog CRUD, DFS parent filter, fixed stock & reusable add-ons |
-| `GET/PATCH` | `/api/settings/` | Public / Admin | Dynamic currency, VAT/BIN (Mushak-6.3), service charge & delivery fees |
-| `GET/POST` | `/api/coupons/`, `/api/coupons/validate/` | Admin / Auth | Promo coupon CRUD & live cart/POS discount validation |
-| `POST` | `/api/orders/`, `/api/orders/pos/` | Customer / Staff+ | Idempotent (`Idempotency-Key`) atomic checkout & counter POS order |
-| `GET/PATCH` | `/api/orders/:id/bill/`, `/api/orders/:id/status/` | Auth / Staff+ | Itemized tax invoice & stock/coupon-restoring status transitions |
-| `POST/GET` | `/api/payments/initiate/`, `/api/payments/verify/`, `/api/payments/stripe/webhook/`, `/api/payments/bkash/callback/` | Auth / Gateway | Stripe Hosted Checkout & bKash Tokenized Checkout callbacks |
-| `GET` | `/api/dashboard/`, `/api/reports/sales/` | Admin | Redis-cached executive KPIs & date-range sales analytics |
+- **Promo Codes (BDT `৳`):** `WELCOME10` (10% off ≥ ৳600), `FEAST15` (15% off ≥ ৳1,500), `SAVE150` (৳150 off ≥ ৳900), `BASHUNDHARA20` (20% off ≥ ৳1,200), `WEEKEND12` (12% off ≥ ৳800).
+- **Sandbox Payments:** Copyable Stripe test card & bKash sandbox wallet credentials are displayed directly in checkout.
 
 ---
 
-## Running Tests
+## API & Project Structure
+
+<details>
+<summary><strong>Key API Endpoints</strong></summary>
+
+| Group | Endpoints |
+| :--- | :--- |
+| **Health & Demo** | `GET /api/health/`, `GET /api/demo/status/`, `POST /api/demo/reset/` |
+| **Auth & Users** | `POST /api/register/`, `/api/login/`, `/api/logout/`, `GET/PATCH /api/users/`, `POST /api/users/:id/set-password/` |
+| **Catalog & Reviews** | `GET /api/categories/tree/`, `/api/foods/?on_sale=true`, `/api/food-addons/`, `/api/foods/:id/reviews/` |
+| **Settings & Coupons** | `GET/PATCH /api/settings/`, `GET /api/settings/exchange-rates/`, `/api/coupons/`, `POST /api/coupons/validate/` |
+| **Orders, POS & Payments** | `POST /api/orders/`, `POST /api/orders/pos/`, `POST /api/payments/initiate/`, `/api/payments/verify/`, webhooks |
+| **Analytics** | `GET /api/dashboard/`, `GET /api/reports/sales/` |
+
+</details>
+
+```text
+backend/                 Django 5 REST API, migrations, demo seed/reset commands & Pytest suite
+frontend/                React 18 + TypeScript SPA (Storefront, POS, KDS, Admin) & Vitest suite
+postman/                 Git-native Postman v3 collection, environments & OpenAPI 3.0.3 spec
+.github/workflows/       Scheduled 6-hour Render demo auto-reset workflow
+docker-compose.yml       PostgreSQL 16 + Redis 7 + Django Gunicorn API + Vite UI
+render.yaml              Render Blueprint (PostgreSQL + Docker API + Static Site)
+```
+
+---
+
+## Testing
 
 ```bash
-# Backend (Pytest — 38 integration & concurrency/caching/rate-limit tests)
+# Backend (54 Pytest integration, concurrency, cache, discount & demo-mode tests)
 cd backend && pytest
 
-# Frontend (Vitest + TypeScript & Vite Production Build)
+# Frontend (61 Vitest UI tests + TypeScript & Vite production build)
 cd frontend && npm test && npm run build
 
-# API Contract Lint & Regression Suite (Postman CLI)
+# API Contract Validation (Postman CLI — 81 scanned, 0 warnings/errors)
 postman collection lint "postman/collections/Saffron Lounge API"
-postman collection run "postman/collections/Saffron Lounge API" -e "postman/environments/Local Development.environment.yaml" --env-var "customerPassword=Customer@1234" --env-var "adminPassword=Admin@1234"
 ```

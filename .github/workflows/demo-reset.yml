@@ -1,0 +1,38 @@
+name: Scheduled Public Demo Reset
+
+on:
+  schedule:
+    # Automatically restores pristine Saffron Lounge demo data every 6 hours (UTC)
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  reset-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Protected Demo Reset Endpoint
+        env:
+          DEMO_RESET_URL: ${{ secrets.DEMO_RESET_URL }}
+          DEMO_RESET_TOKEN: ${{ secrets.DEMO_RESET_TOKEN }}
+        run: |
+          if [ -z "$DEMO_RESET_URL" ] || [ -z "$DEMO_RESET_TOKEN" ]; then
+            echo "Skipping demo reset: configure repository secrets DEMO_RESET_URL and DEMO_RESET_TOKEN after deploying to Render."
+            exit 0
+          fi
+
+          # Wake up Render Free Tier cold instance gently before triggering reset
+          HEALTH_URL="${DEMO_RESET_URL%/demo/reset*}/health/"
+          curl -sS --max-time 90 --retry 3 --retry-delay 10 "$HEALTH_URL" > /dev/null || true
+
+          HTTP_CODE=$(curl -sS --max-time 120 --retry 2 --retry-delay 10 \
+            -o /tmp/reset_response.json -w "%{http_code}" \
+            -X POST "$DEMO_RESET_URL" \
+            -H "Accept: application/json" \
+            -H "X-Demo-Reset-Token: $DEMO_RESET_TOKEN")
+
+          cat /tmp/reset_response.json
+          echo ""
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            echo "Demo reset failed with HTTP $HTTP_CODE"
+            exit 1
+          fi

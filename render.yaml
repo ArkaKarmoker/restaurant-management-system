@@ -1,6 +1,11 @@
 # Render Blueprint: PostgreSQL + Django REST API (Docker) + React Static Site
-# If "saffron-lounge-api" is already taken on Render, rename it below and update
-# VITE_API_BASE_URL to https://<your-api-service>.onrender.com/api.
+# Configured out-of-the-box with Public Demo Mode Guardrails (DEMO_MODE=true)
+# so live portfolio/CodeCanyon visitors can freely test the entire app without
+# breaking core menu items, site branding, or seeded demo logins.
+#
+# If "saffron-lounge-api" or "saffron-lounge-ui" is already taken on Render,
+# rename them below and update FRONTEND_URL, BACKEND_URL, CSRF_TRUSTED_ORIGINS,
+# and VITE_API_BASE_URL to match your Render service URLs.
 
 databases:
   - name: saffron-lounge-db
@@ -23,9 +28,25 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_ALLOWED_HOSTS
-        value: "*"
+        value: "saffron-lounge-api.onrender.com,.onrender.com"
       - key: CORS_ALLOW_ALL_ORIGINS
+        value: "false"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://saffron-lounge-ui.onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://saffron-lounge-ui.onrender.com,https://saffron-lounge-api.onrender.com"
+      - key: FRONTEND_URL
+        value: "https://saffron-lounge-ui.onrender.com"
+      - key: BACKEND_URL
+        value: "https://saffron-lounge-api.onrender.com"
+      - key: PAYMENT_SANDBOX_FALLBACK
         value: "true"
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_RESET_TOKEN
+        generateValue: true
+      - key: DEMO_RESET_INTERVAL_HOURS
+        value: "6"
       - key: DATABASE_URL
         fromDatabase:
           name: saffron-lounge-db
